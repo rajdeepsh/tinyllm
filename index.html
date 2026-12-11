@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS4218 Milestone 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Newsreader:opsz,wght@6..72,500&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a course brief, calm and clear
+   IDEA a reply from a careful assistant: quiet greys, one warm accent
+   PICTURE animated pipeline of one request travelling through tinyllm
+   COLOUR near-black ground, neutral greys, clay accent for what is done or caught
+   TYPE Newsreader headings + Inter text, Source Code Pro for code
+   LAYOUT title across the top, pipeline full width under it; bands below; stacks under 640px */
+:root{color-scheme:dark;--bg:#191919;--bg2:#1f1f1f;--line:#303030;--ink:#ededed;--mute:#9a9a9a;--blue:#d97757;--bfill:#33231c;--org:#ededed;--ofill:#1f1f1f;--oink:#b0b0b0}
+html,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark !important;background:#191919}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Inter",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Newsreader",Georgia,serif;font-weight:500;color:var(--ink);letter-spacing:-.015em;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,50px)}
+h2{font-size:clamp(26px,3.2vw,34px);margin-bottom:10px}
+h3{font-size:18px;font-weight:700;margin:0}
+p{margin:0 0 12px;max-width:68ch}
+code{font:500 .88em "Source Code Pro",ui-monospace,monospace;background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+a{color:var(--blue)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(32px,4.5vw,64px);padding-inline:max(5vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+.draft{font-size:14px;color:var(--mute);margin-bottom:16px}
+.draft b{color:var(--oink);font-weight:700}
+.lead{font-size:19px;max-width:62ch;margin:14px 0 18px}
+.fnref{font-size:.6em;vertical-align:super;line-height:0;margin-left:1px;color:var(--blue);text-decoration:none;font-weight:700}
+.fn{font-size:13px;color:var(--mute);margin:12px 0 0;max-width:none}
+.fn span{color:var(--blue);font-weight:700;margin-right:4px}
+.fn a{color:var(--mute)}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.facts li{border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:5px 14px;font-size:15px;color:var(--mute)}
+.facts b{color:var(--ink);font-weight:600}
+.facts li{display:inline-flex;align-items:center;gap:7px}.facts li svg{width:15px;height:15px;fill:var(--blue);flex:none}.facts li.dl{border-color:var(--blue);padding:0;transition:background .15s}.facts li.dl:hover{background:var(--bfill)}.facts li.dl a{display:inline-flex;align-items:center;gap:7px;padding:5px 14px;color:inherit;text-decoration:none}.facts li.dl b{color:var(--blue)}.facts li.dl{gap:0;padding-right:12px}.facts li.dl a#dl-project{padding-right:0}.facts li.dl a.fnref{align-self:flex-start;margin:6px 0 0 1px;padding:0;line-height:1;color:var(--blue);font-weight:700}
+nav.scroll{display:flex;align-items:center;gap:6px;padding:8px max(5vw,16px);border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+nav.scroll a{flex:none;color:var(--mute);text-decoration:none;font-size:15px;font-weight:600;padding:8px 12px;border-radius:6px}
+nav.scroll a:hover,nav.scroll a:focus-visible{color:var(--blue);background:var(--bfill);outline:none}
+.stage{margin-top:28px;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
+.fig{position:relative;height:214px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:"Inter",sans-serif}
+.st circle{fill:var(--bg);stroke:var(--line);stroke-width:2;transition:fill .3s,stroke .3s}
+.st.done circle{fill:var(--blue);stroke:var(--blue)}
+.st.on circle{fill:var(--bg);stroke:var(--org);stroke-width:3.5}
+.st text{fill:var(--mute);font-size:14px}
+.st{cursor:pointer;outline:none}
+.st:hover circle,.st:focus-visible circle{stroke:var(--blue)}
+.st:hover text,.st:focus-visible text{fill:var(--ink)}
+.st.on text{fill:var(--ink);font-weight:700}
+.pv-box{fill:var(--bg);stroke:var(--blue);stroke-width:1.25}
+.pv-t{fill:var(--blue);font-size:13.5px;font-weight:600}
+.tok1{fill:var(--org)}.tok2{fill:none;stroke:var(--org);stroke-opacity:.35;stroke-width:2}
+#tok{transition:transform .8s cubic-bezier(.5,0,.3,1);pointer-events:none}
+.wire{stroke:var(--line);stroke-width:2;fill:none}
+.pline{stroke:var(--line);stroke-width:2;stroke-dasharray:5 5;fill:none;transition:stroke .3s}
+.pline.bad{stroke:var(--org)}.pline.ok{stroke:var(--blue)}
+.panel{position:relative;padding:16px 20px;border-top:1px solid var(--line)}
+.panel .ctrls{position:absolute;top:16px;right:20px}
+.cap b{padding-right:230px;min-height:44px;display:flex;align-items:center;margin-bottom:16px}
+.side{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}
+.chiplabel{font:600 13px "Inter",sans-serif;color:var(--mute);margin-right:4px}
+.chip{display:inline-flex;align-items:baseline;gap:8px;border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:7px 14px;font:500 14px "Inter",sans-serif;color:var(--ink)}
+.chip{flex-wrap:wrap;row-gap:2px}
+.chip .n,.chip .tag{font-weight:600;white-space:nowrap}
+.chip .s{font:500 12.5px "Source Code Pro",monospace;color:var(--mute)}
+.chip .tag{font:600 11px "Inter",sans-serif;color:var(--blue)}
+.chip.on{border-color:var(--blue);background:var(--bfill)}
+.chip.on .n{color:var(--blue)}
+.pair{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:start}
+.pair .rule{margin:30px 0 0}
+.tiers{justify-self:start;border-collapse:collapse;font:500 13px/1.4 "Source Code Pro",monospace;margin:4px 0 12px}
+.side2{display:flex;flex-wrap:wrap;align-items:center;gap:4px 36px}.side2 .tiers{margin-bottom:4px}.side2 .ctx{flex:1 1 340px;grid-template-columns:auto auto auto}
+.tiers caption{text-align:left;font:600 13px "Inter",sans-serif;color:var(--mute);padding-bottom:6px}
+.tiers th{font:600 12px "Inter",sans-serif;color:var(--mute);text-align:right;padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tiers th:first-child,.tiers td:first-child{text-align:left}
+.tiers td{padding:5px 8px;text-align:right;color:var(--ink);border-bottom:1px solid var(--line);white-space:nowrap}
+.tiers tr.on td{color:var(--blue);font-weight:700}
+.cap b{display:block;font-family:"Newsreader",serif;font-weight:500;color:var(--ink);font-size:20px;margin-bottom:4px}
+.cap .ex{font:500 14.5px "Source Code Pro",monospace;color:var(--mute);overflow-wrap:anywhere}
+.keyviz{margin:14px 0 8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 16px;align-items:start}.keyviz>.chiplabel{margin-top:6px}.kv-chips{margin:0}.kv-errs{margin:0}.kv-errs .chip{cursor:default}.kv-errs .n.o{color:var(--blue)}.kv-row i.msg{cursor:pointer}.kv-row i.msg:hover{border-color:var(--blue);color:var(--blue)}.kv-row i.msg.sel{border-color:var(--blue);color:var(--blue);background:var(--bfill)}.kv-msg{margin-top:12px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);display:flex;flex-direction:column;gap:2px;max-width:640px}.kv-msg small{font:12px "Inter",sans-serif;color:var(--mute)}.kv-msg span{color:var(--ink)}.kv-msg.kv-in{animation:pop .3s ease-out}.kv-msg[hidden]{display:none}.s8cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px}.s8card{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--bg);line-height:1.6}.s8list{margin:8px 0 0;padding-left:1.2em;color:var(--mute)}.s8list li{margin-bottom:6px}.s8list li::marker{color:var(--blue)}.s8card h4{margin:0 0 8px;font:600 14px "Inter",sans-serif;color:var(--ink)}.s8card h4 small{color:var(--mute);font-weight:400;margin-left:6px}@media(max-width:700px){.s8cards{grid-template-columns:1fr}}.chunks span i{font-style:normal;color:var(--mute);opacity:.8}.chunks .chbr{flex-basis:100%;height:6px}#ch{gap:4px}#ch span{font-size:12px;padding:1px 5px}.snip-title{font:600 13px "Inter",sans-serif;color:var(--mute);margin-top:4px}.kv-minfo[hidden]{display:none}.hb{display:grid;grid-template-columns:max-content minmax(120px,1fr) max-content;gap:8px 12px;align-items:center;margin:12px 0 4px}.hb-l{font:12px "Inter",sans-serif;color:var(--mute)}.hb-r{font-size:12px;color:var(--ink)}.hb-bar{position:relative;height:14px;border:1px solid var(--line);border-radius:7px;background:repeating-linear-gradient(135deg,rgba(150,150,150,.35) 0 4px,rgba(150,150,150,.12) 4px 8px);overflow:hidden}.hb-fill{position:absolute;left:0;top:0;bottom:0;background:#7f9a68}.hb-short{position:absolute;top:0;bottom:0;background:#a8545c}.hb-need{position:absolute;top:0;bottom:0;border-left:2px dashed var(--blue)}.hb-key{display:flex;gap:16px;font:12px "Inter",sans-serif;color:var(--mute);margin:0 0 10px}.hb-key span{display:flex;align-items:center;gap:6px}.hb-key i{display:inline-block;width:14px;height:8px;border-radius:2px}.hb-key .sw-g{background:#7f9a68}.hb-key .sw-u{background:repeating-linear-gradient(135deg,rgba(150,150,150,.35) 0 4px,rgba(150,150,150,.12) 4px 8px)}.hb-key .sw-r{background:#a8545c}.hb-key .sw-d{width:0;height:12px;border-left:2px dashed var(--blue);border-radius:0}@media(max-width:600px){.hb{grid-template-columns:max-content 1fr}.hb-r{grid-column:2}}.srvnote{margin:0 0 12px;color:var(--ink);font-size:15px;line-height:1.55;max-width:none}[data-v].kv-in{animation:pop .3s ease-out}.kv-row.tokrow{gap:10px 5px}.tokrow i.w{padding:0 6px}.kv-row .tot small{color:var(--blue);font-weight:700}.kv-row i.cur{background:var(--blue)!important;color:#fff!important;border-color:var(--blue)!important;border-style:solid!important}.kv-row i.w.d{border-color:var(--blue);color:var(--blue);background:var(--bfill)}.kv-row i.w.s{border-style:dashed;color:var(--blue)}.kv-minfo{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:10px}.kv-minfo span{display:flex;flex-direction:column;gap:2px}.kv-minfo small{font:12px "Inter",sans-serif;color:var(--mute)}.kv-minfo strong{font-weight:600;color:var(--ink)}.kv-minfo strong.kv-in{animation:pop .35s ease-out both}.kv-replay{align-self:flex-start;margin-left:6px;min-height:30px;height:30px;padding:0 10px;font:600 12px "Inter",sans-serif;color:var(--blue);background:none;border:1px solid var(--line);border-radius:6px;cursor:pointer}.kv-replay:hover{border-color:var(--blue)}.kv-chips .chip{cursor:pointer}.kv-chips .chip:hover{border-color:var(--blue)}.kv-row{display:flex;flex-wrap:wrap;gap:10px 10px;align-items:flex-start}.kv-row .seg{display:flex;flex-direction:column;align-items:center;gap:6px}.kv-row .cells{display:flex;gap:2px}.kv-row i{font-style:normal;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;width:20px;height:28px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:4px;color:var(--ink);background:var(--bg)}.kv-row i.d{border-color:var(--blue);color:var(--blue);background:var(--bfill)}.kv-row i.kv-pop{animation:kvpop .35s ease-out}@keyframes kvpop{0%{transform:scale(.6);opacity:.3}70%{transform:scale(1.15)}100%{transform:none;opacity:1}}.kv-row i.w{width:auto;padding:0 7px;font-size:13px}.kv-row i.u{color:var(--ink);background:var(--bg2)}.kv-row i.a{color:var(--mute);background:var(--bg2)}.kv-row i.s{border-style:dashed;color:var(--mute)}.kv-row i.c{border:2px solid var(--blue);color:#fff;background:var(--blue);font-weight:600}.kv-row small{font:12px "Inter",sans-serif;color:var(--mute);border-top:1px solid var(--line);padding-top:4px;width:100%;text-align:center;white-space:nowrap}.kv-row .sep small{border-top-color:transparent}.kv-row .sep i{border-color:transparent;background:none;color:var(--mute)}.kv-rules{line-height:1.7;margin-top:2px}.kv-throw{margin-top:8px;padding:5px 10px;border-left:3px solid var(--blue);background:var(--bg2);color:var(--ink);line-height:1.6}.keyviz code.err,.cap code.err{color:#e06c75;border-color:#5a2b2f}.keyviz code.ty{background:none;border:none;padding:0;color:#a9c98b}.keyviz code{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 4px}.kv-sum{margin-top:12px;color:var(--ink)}.keyviz .o{color:var(--blue);font-weight:600}.kv-note{margin-top:4px;color:var(--mute)}.tokrow{align-items:center}.tokrow i.w{justify-content:center;transition:color .2s,border-color .2s}.tokrow i.num{color:var(--blue);border-color:var(--blue);border-style:solid;font-weight:700}.tokeq{color:var(--blue);font-weight:700;font-size:15px;margin-left:4px;display:inline-block}.tokeq.kv-pop{animation:kvpop .35s ease-out}.tokrow small{transition:color .2s,border-color .2s}.tokrow small.cur{color:var(--blue);border-top:2px solid var(--blue);padding-top:3px;font-weight:700}.tokrow .tot i{border-color:transparent;background:none;width:4px}.tokrow small.eq{color:var(--mute)}.tokrow small.tt{border-top-color:transparent;color:var(--blue);font-weight:700;display:inline-block}.tokrow small.tt.kv-pop{animation:kvpop .35s ease-out}.ctxrow{margin-top:14px;gap:10px 6px}.ctxrow i.w{padding:0 8px}.ctxrow small.st{border-top:none;padding-top:0;margin-top:-4px}.ctxrow .tot small.st{color:var(--mute);font-weight:500}.ctxrow .tot small.st.g{color:#a9c98b}.ctxrow .tot small.st:has(.s-fit){display:grid}.ctxrow .s-over,.ctxrow .s-fit{grid-area:1/1}.ctxrow small.st.g .s-over,.ctxrow small.st:not(.g) .s-fit{visibility:hidden}.ctxrow .seg.x i{text-decoration:line-through;color:var(--mute);border-style:dashed;background:none}.ctxrow .seg.x small{color:var(--mute);opacity:.7}.ctxrow .seg{transition:opacity .3s}.ctxrow .seg.x.kv-pop i{animation:kvpop .35s ease-out}.ctxrow i.ctx-n{min-width:52px}.kv-steps{margin:0;padding-left:1.6em}.kv-steps li{padding-left:4px}.kv-steps li::marker{color:var(--blue);font-weight:600}.kv-tokrules{display:grid;grid-template-columns:max-content max-content 1fr;gap:0 14px;align-items:baseline;line-height:1.7}.kv-k{justify-self:start;color:var(--ink)}.kv-c{color:#a9c98b}.kv-d{color:var(--mute)}
+.rule{display:block;margin:2px 0 8px;padding:6px 10px;border-left:3px solid var(--blue);color:var(--ink);background:var(--bg2)}
+.ctx{display:grid;grid-template-columns:minmax(0,max-content) auto auto;gap:3px 22px;margin:8px 0;font:500 13.5px/1.45 "Source Code Pro",monospace}
+.ctx .r{text-align:right}.ctx strong{font-weight:700;color:var(--ink)}.ctx .k{color:var(--ink)}.ctx .d{color:var(--mute);text-decoration:line-through}
+.capnote{font:400 14px/1.5 "Inter",sans-serif;color:var(--mute);margin:10px 0 0;max-width:none}
+.snip .t-c{color:#7d7d7d;font-style:italic}.snip .t-k{color:#d97757}.snip .t-s{color:#a9c98b}.snip .t-n{color:#e5c07b}.snip .t-p{color:#8fb8f0}.snip .t-f{color:#e6c88a}
+.codewrap{position:relative}.codewrap .snip{padding-right:46px}.copybtn{position:absolute;top:7px;right:7px;min-height:0;min-width:0;width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:6px;opacity:.85}.copybtn.done{color:var(--blue);border-color:var(--blue)}.copybtn:hover{color:var(--blue);border-color:var(--blue);opacity:1}
+.cw{margin:12px 0 10px}.cw-bar{display:flex;height:22px;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:var(--bg)}.cw-conv{position:relative;min-width:0}.cw-used{position:absolute;inset:0 auto 0 0;background:var(--blue)}.cw-rep{min-width:6px;border-left:1px solid var(--line);background:repeating-linear-gradient(135deg,#8a8a8a 0 3px,transparent 3px 7px)}.cw-leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font:12px "Inter",sans-serif;color:var(--ink)}.cw-leg>span{display:inline-flex;align-items:center;gap:6px}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line)}.sw-used{background:var(--blue);border-color:var(--blue)}.sw-free{background:var(--bg)}.sw-rep{background:repeating-linear-gradient(135deg,#8a8a8a 0 2px,transparent 2px 5px)}.cw-cap{margin-top:4px;font:12px "Inter",sans-serif;color:var(--mute)}
+.snip{margin:6px 0 0;padding:10px 12px;font:500 13px/1.5 "Source Code Pro",monospace;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:6px;overflow-x:auto;white-space:pre}
+.cap .ex em{font-style:normal;color:var(--oink);font-weight:600}
+.cap .ex .r{color:var(--oink);font-weight:600}.cap .ex .g{color:var(--blue);font-weight:600}
+.chunks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chunks span{font:500 14px "Source Code Pro",monospace;background:var(--bfill);color:var(--blue);border:1px dashed var(--blue);border-radius:5px;padding:2px 8px;white-space:pre;animation:pop .35s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.ctrls{display:flex;gap:8px}
+button{font:600 15px "Inter",sans-serif;color:var(--blue);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--blue);background:var(--bfill)}
+button:focus-visible{outline:2px solid var(--org);outline-offset:2px}
+.note{font-size:14px;color:var(--mute);padding:0 20px 14px;margin:0;max-width:none}
+.areas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.area{border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:6px;background:var(--bg);padding:16px 18px}
+.area h3{color:var(--blue);margin-bottom:8px}
+.area ol{margin:0;padding:0;list-style:none}
+.area li{padding:8px 0;border-top:1px solid var(--line)}
+.area li:first-child{border-top:0}
+.area li b{display:block;font-weight:700}
+.area li span{color:var(--mute);font-size:15px}
+.area li i{font-style:normal;color:var(--oink);font-weight:700;margin-right:6px}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:18px}
+.steps{margin:0;padding-left:1.5em}
+.steps li{padding:6px 0 10px}
+.steps li::marker{font-family:"Newsreader",serif;font-weight:500;color:var(--blue)}
+.steps b{display:block}
+.box{border:1px solid var(--line);border-radius:8px;background:var(--bg2);padding:18px 20px}
+.box h3{margin-bottom:8px;color:var(--blue)}
+.box ul{margin:0;padding-left:1.1em}
+.box li{padding:4px 0}.box li::marker{color:var(--blue)}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0 8px}
+.flow div{position:relative;border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--bg2)}
+.flow div:not(:last-child)::after{content:"";position:absolute;right:-12px;top:50%;width:10px;height:2px;background:var(--org)}
+.flow b{display:block;font-family:"Newsreader",serif;font-weight:500;color:var(--ink);font-size:20px;margin-bottom:4px}
+.flow span{font-size:15px;color:var(--mute)}
+.board-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-top:30px}
+.tally{font-family:"Newsreader",serif;font-weight:500;color:var(--blue);font-size:clamp(32px,4vw,46px);line-height:1}
+.tally small{font:600 15px "Inter",sans-serif;color:var(--mute);margin-left:8px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:14px}
+.cell{border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.35;color:var(--mute);transition:background .35s,border-color .35s,color .35s}
+.cell code{display:block;background:none;border:0;padding:0;margin-bottom:3px;color:var(--ink);font-size:12.5px}
+.cell.c{background:var(--bfill);border-color:var(--blue);color:var(--ink)}
+.cell.m{background:var(--ofill);border-color:var(--org);border-style:dashed;color:var(--ink)}
+.cell .v{display:block;margin-top:6px;font-weight:700;font-size:13px}
+.cell.c .v{color:var(--blue)}.cell.m .v{color:var(--oink)}
+.cell.scan{border-color:var(--org)}
+.parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
+.rules{margin:18px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
+.rules li{border-left:3px solid var(--blue);padding:4px 0 4px 14px}
+.rules b{display:block}
+.open{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:18px}
+.open div{border:1px dashed var(--org);background:var(--ofill);border-radius:8px;padding:14px 16px}
+.open b{display:block;color:var(--oink);margin-bottom:2px}
+.open span{color:var(--ink);font-size:15px}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:820px){.areas{grid-template-columns:repeat(2,minmax(0,1fr))}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.flow div:nth-child(2)::after{display:none}.two,.parts,.rules{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.side{grid-template-columns:minmax(0,1fr)}.pair{grid-template-columns:minmax(0,1fr)}.pair .rule{margin:4px 0 0}}
+@media(max-width:600px){.keyviz{grid-template-columns:minmax(0,1fr)}.kv-tokrules{grid-template-columns:max-content 1fr}.kv-tokrules .kv-d{grid-column:2}.kv-tokrules .kv-d:empty{display:none}.kv-rules{margin-top:0}.areas{grid-template-columns:minmax(0,1fr)}.panel .ctrls{position:static;margin-top:14px}.cap b{padding-right:0}.flow{grid-template-columns:minmax(0,1fr)}.flow div::after{display:none}}
+@media(prefers-reduced-motion:reduce){#tok,.cell,.st circle{transition:none}.chunks span{animation:none}.kv-row i.kv-pop{animation:none}html{scroll-behavior:auto}}
+.copy-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);font:600 11px "Inter",sans-serif;color:var(--blue);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px;min-height:0;min-width:0;line-height:0;display:flex;cursor:pointer}.copy-btn svg{width:14px;height:14px;fill:currentColor}.copy-btn:hover{border-color:var(--blue)}.box h3.ih{color:var(--ink);display:flex;align-items:center;gap:8px}.box h3.ih .ico{width:18px;height:18px;fill:var(--blue);flex:none}.flow b .ico{width:18px;height:18px;fill:var(--blue);vertical-align:-3px;margin-right:8px}.flow strong.hl,.srvnote strong.hl,.kv-msg strong.hl{color:var(--blue);font-weight:600}.snip.cmd{position:relative;padding-right:44px}
+.spec-h{margin:44px 0 0;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;scroll-margin-top:60px}.spec-h small{font:400 21px "Inter",sans-serif;color:var(--mute)}.spec-h+.stage{margin-top:14px}
+.box h3.wh{display:flex;justify-content:space-between;align-items:center;gap:12px}.box h3 .wt{flex:none;font:700 13px "Inter",sans-serif;color:var(--blue);border:1px solid var(--blue);border-radius:999px;padding:2px 10px;background:var(--bfill)}
+.formula{display:flex;align-items:center;gap:10px;margin:16px 0 6px;font:500 15px "Inter",sans-serif;color:var(--ink)}.formula .fr{display:inline-flex;flex-direction:column;align-items:center;text-align:center}.formula .fr span{padding:1px 6px;font-size:14px}.formula .fr span:first-child{border-bottom:1px solid var(--ink)}.formula-eg{margin:6px 0 0;font-size:14px;color:var(--mute)}
+#spec .spec-h{margin-top:0}nav.scroll a.on{color:var(--blue);background:var(--bfill)}nav.scroll a.totop{flex:none;display:inline-flex;align-items:center;gap:4px;opacity:0;pointer-events:none;transition:opacity .2s,color .15s}nav.scroll.stuck a.totop{opacity:1;pointer-events:auto}nav.scroll a.totop svg{width:18px;height:18px;fill:currentColor}nav.scroll a.totop:hover,nav.scroll a.totop:focus-visible{color:var(--blue);background:var(--bfill)}nav.scroll a{transition:color .15s,background .15s}
+.navlinks{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.navlinks{--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}.navlinks::-webkit-scrollbar{display:none}
+.ctrls button{padding:0;display:inline-flex;align-items:center;justify-content:center}.ctrls button svg{width:22px;height:22px;fill:currentColor}
+.s1grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:4px;align-items:stretch}.s1card{border:1px solid var(--line);border-radius:8px;background:var(--bg2);padding:14px 16px;min-width:0;line-height:1.6}.s1wide{grid-column:1/-1}.s1h{display:flex;align-items:center;gap:8px;font:600 15px "Inter",sans-serif;color:var(--ink);margin-bottom:10px}.s1h .ico{width:18px;height:18px;fill:var(--blue);flex:none}.s1tiers{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}@media (max-width:700px){.s1grid{grid-template-columns:minmax(0,1fr)}}
+.s1list{margin:0;padding-left:1.2em}.s1list li{padding:1px 0}.s1list li::marker{color:var(--blue)}
+.kv-replay.ico-only{width:30px;min-width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}.kv-replay.ico-only svg{width:17px;height:17px;fill:currentColor}
+.s1strip{margin-top:18px}.s1calc{margin-top:14px}
+.s1h small{font-weight:400;color:var(--mute);margin-left:2px}.s1h .kv-replay{margin-left:4px}
+</style>
+</head>
+<body>
+<header class="band" id="top">
+ <div class="wrap">
+  <p style="font-weight:700;color:var(--oink);font-size:15px;margin:0 0 4px">CS4218 Software Testing Course Project</p>
+  <p class="draft">10 Dec 2026</p>
+  <h1>Milestone 1: Unit testing tinyllm</h1>
+  <p class="lead"><b style="color:var(--blue);font-weight:600">tinyllm</b> is a simplified version of popular LLM SDKs, built for testing. The goal is to write a unit test suite for it in TypeScript<a class="fnref" href="#fn1" aria-label="Footnote 1">1</a>. Each suite is graded automatically and deterministically on how many injected faults it catches, followed by a Q&amp;A session on the tests.</p>
+  <ul class="facts">
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span><b>Individual</b> project</span></li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg><span><b>TypeScript</b> with <b>Bun</b><a class="fnref" href="#fn2" aria-label="Footnote 2">2</a></span></li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8h-2.81c-.45-.78-1.07-1.45-1.82-1.96L17 4.41 15.59 3l-2.17 2.17C12.96 5.06 12.49 5 12 5s-.96.06-1.41.17L8.41 3 7 4.41l1.62 1.63C7.88 6.55 7.26 7.22 6.81 8H4v2h2.09c-.05.33-.09.66-.09 1v1H4v2h2v1c0 .34.04.67.09 1H4v2h2.81c1.04 1.79 2.97 3 5.19 3s4.15-1.21 5.19-3H20v-2h-2.09c.05-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.04-.67-.09-1H20V8zm-6 8h-4v-2h4v2zm0-4h-4v-2h4v2z"/></svg><span>Graded on <b>hidden fault detection</b> + <b>Q&amp;A</b></span></li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2v20c-5.07-.5-9-4.79-9-10s3.93-9.5 9-10zm2.03 0v8.99H22c-.47-4.74-4.24-8.52-8.97-8.99zm0 11.01V22c4.74-.47 8.5-4.25 8.97-8.99h-8.97z"/></svg><span><b>10%</b> of the final grade</span></li>
+   <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/><path d="M19 2l.8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8z"/></svg><span><b>AI tools</b> allowed for writing tests</span></li>
+   <li class="dl"><a href="#" id="dl-project" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3z"/><path d="M4 18h16v2H4z"/></svg><b>Download tinyllm</b></a><a class="fnref" href="#fn3" aria-label="Footnote 3">3</a></li>
+  </ul>
+  <p class="fn" id="fn1"><span>1</span> TypeScript is now the most used language on GitHub, overtaking Python and JavaScript in August 2025 (<a href="https://github.blog/news-insights/octoverse/octoverse-a-new-developer-joins-github-every-second-as-ai-leads-typescript-to-1/">GitHub Octoverse 2025</a>).</p>
+  <p class="fn" id="fn2" style="margin-top:4px"><span>2</span> Bun is a modern, all-in-one alternative to Node.js, npm and Jest, used here as the runtime, package manager and test runner.</p>
+  <p class="fn" id="fn3" style="margin-top:4px"><span>3</span> Setup instructions are in tinyllm’s README.</p>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <div class="navlinks"><a href="#spec">Specification</a><a href="#features">Features</a><a href="#approach">Approach</a><a href="#submission">Submission</a><a href="#grading">Grading</a></div><a href="#top" class="totop" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 15.4L12 10.8l4.6 4.6L18 14l-6-6-6 6z"/></svg>Top</a>
+</nav>
+
+<section class="band" id="spec">
+ <div class="wrap">
+  <h2 class="spec-h">tinyllm specification in eight steps</h2>
+  <div class="stage" aria-label="Animated walkthrough of one chat request through tinyllm">
+   <div class="fig" id="pipe"><svg id="pipeSvg" role="img" aria-label="The eight steps of one chat request through tinyllm"></svg></div>
+   <div class="panel">
+    <div class="cap" id="cap" aria-live="polite"></div>
+    <div class="ctrls">
+     <button id="prev" aria-label="Previous step" title="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button>
+     <button id="next" aria-label="Next step" title="Next step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 16.6L10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg></button>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="features">
+ <div class="wrap">
+  <h2>tinyllm has 10 features in five areas</h2>
+  <div class="areas" id="areas"></div>
+ </div>
+</section>
+
+
+
+<section class="band" id="approach">
+ <div class="wrap">
+  <h2>The approach is to test every part of tinyllm, as its developer would</h2>
+  <div class="parts">
+   <div class="box"><h3 class="ih"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z"/></svg>Test every part</h3><p>All of tinyllm is in scope, including the fake server, since it is deterministic. Tests take the view of the SDK&rsquo;s developer and may import tinyllm&rsquo;s internal modules from <code>src/</code> to test them directly.</p></div>
+   <div class="box"><h3 class="ih"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/></svg>Use the techniques from lectures</h3><p>Test cases should be designed with the testing techniques taught in lectures. Applied correctly, they catch most injected faults.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="submission">
+ <div class="wrap">
+  <h2>Submission is a zip of the tests folder, uploaded to Canvas</h2>
+  <div class="flow">
+   <div><b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>Write</b><span>Create a <code>tests/</code> folder <strong class="hl">at the project root</strong> and put every test file in it, with names ending in <code>.test.ts</code>. Subfolders and helper files within <code>tests/</code> are fine; helper names should not end in <code>.test.ts</code>.</span></div>
+   <div><b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>Check</b><span>Run all tests <strong class="hl">with the command below</strong> from the project root. <strong class="hl">Every test should pass</strong> on the original tinyllm, with the whole run taking <strong class="hl">about 1 to 2 seconds</strong>.</span><pre class="snip cmd" style="margin:12px 0 0;font-size:12px">bun test<button type="button" class="copy-btn" data-copy="bun test" aria-label="Copy the test command" title="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></button></pre></div>
+   <div><b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>Upload</b><span>Zip the <code>tests/</code> folder <strong class="hl">with the command below</strong> and upload it to the Milestone 1 assignment on Canvas. The latest upload before the deadline is graded.</span><pre class="snip cmd" style="margin:12px 0 0;font-size:12px">zip -r tests.zip tests<button type="button" class="copy-btn" data-copy="zip -r tests.zip tests" aria-label="Copy the zip command" title="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></button></pre></div>
+  </div>
+  <div class="parts">
+   <div class="box"><h3 class="ih"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>Project layout</h3><pre class="snip" style="margin:0">tinyllm/
+<span style="color:var(--mute)">├── </span>src/        <span style="color:#e06c75">not submitted</span>
+<span style="color:var(--mute)">├── </span>tests/      <span style="color:#a9c98b">submitted</span>
+<span style="color:var(--mute)">│   ├── </span>core/
+<span style="color:var(--mute)">│   │   ├── </span>stream.test.ts
+<span style="color:var(--mute)">│   │   └── </span>…
+<span style="color:var(--mute)">│   └── </span>input/
+<span style="color:var(--mute)">│       ├── </span>tokens.test.ts
+<span style="color:var(--mute)">│       └── </span>…
+<span style="color:var(--mute)">└── </span>…</pre></div>
+   <div class="box"><h3 class="ih"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>Rules</h3><ul><li>Do not modify files outside <code>tests/</code>; tests run against an unmodified tinyllm.</li><li>Tests import only from <code>tinyllm</code>, its modules in <code>src/</code>, <code>bun:test</code> and helper files in <code>tests/</code>; no extra packages.</li><li>Tests check what tinyllm does, not what its code looks like (e.g. comparing a hash of <code>src/</code> with a saved value).</li></ul></div>
+  </div>
+ </div>
+</section>
+
+
+<section class="band" id="grading">
+ <div class="wrap">
+  <h2>Grades come from how many injected faults a test suite catches, plus a Q&amp;A session</h2>
+  <p>Each injected fault is a small, realistic bug that goes against the spec, kept hidden so suites test the spec rather than target specific bugs. A strong suite fails when a fault is injected; a weak one passes without noticing.<a class="fnref" href="#fn4" aria-label="Footnote 4">4</a></p>
+  <div class="flow">
+   <div><b>Clean runs</b><span>The test suite is run several times on a copy of tinyllm without any injected faults. Any test that ever fails is dropped.<a class="fnref" href="#fn5" aria-label="Footnote 5">5</a></span></div>
+   <div><b>Fault runs</b><span>For each fault, the remaining tests run once on a copy of tinyllm with only that fault injected.</span></div>
+   <div><b>Catches</b><span>A fault counts as caught if at least one test fails or times out on it.</span></div>
+  </div>
+  <p class="fn" id="fn4" style="margin-top:10px"><span>4</span> This is mutation testing, with each injected fault as a mutant. The clean runs, fault runs and catches follow the general process in Figure 2 of <a href="https://arxiv.org/pdf/1805.05206">Ma et al., DeepMutation (2018)</a>.</p>
+  <p class="fn" id="fn5" style="margin:4px 0 26px"><span>5</span> A suite that takes more than 10 seconds on the copy without injected faults is penalised. A well-written one runs in about 1 to 2 seconds, so this leaves generous headroom for slower machines.</p>
+  
+  <div class="board-head">
+   <div><div class="tally" id="tally">16 / 20<small>faults caught</small></div></div>
+   <button id="replay">Replay the fault runs</button>
+  </div>
+  <div class="board" id="board" aria-label="Example result: which faults one suite caught"></div>
+  <p class="note" style="padding:10px 0 0">The faults shown are examples and may differ from those used in grading.</p>
+  <div class="parts">
+   <div class="box"><h3 class="wh">Hidden-fault detection<span class="wt">5%</span></h3><p style="margin:0">Measures the quality of the test suite directly, by whether it can catch real bugs. Every fault is worth the same, whichever feature it breaks.</p><div class="formula">Grade = <span class="fr"><span>faults caught</span><span>total faults</span></span> × 5%</div></div>
+   <div class="box"><h3 class="wh">Q&amp;A session<span class="wt">5%</span></h3><p style="margin:0">Checks understanding of the submitted tests, however they were written, with questions like "why this boundary?" or "which fault would this test miss?"</p><div class="formula">Grade = questions answered correctly × 1%</div><p class="formula-eg">There are 5 questions, 1% each.</p></div>
+  </div>
+ </div>
+</section>
+
+<footer class="band"><div class="wrap">CS4218 Software Testing Course Project, NUS. Milestone 1, 10 Dec 2026.</div></footer>
+
+<script>
+{
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const areas = [
+ ['Core', [['Request building','Build and send the chat request to the server'],['Reply generation','Generate a fixed, predictable reply on a fake in-process server'],['Response streaming','Pass each chunk to the app as it arrives']]],
+ ['Preparing the input', [['Token counting','Measure how big messages are'],['Context fitting','Trim old turns so the conversation fits the model’s limit, leaving room for the reply']]],
+ ['Reliability', [['Rate limiting','Limit each API key’s requests and tokens per minute, and refund unused output tokens'],['Retry','Resend after a rate-limit reply, waiting as long as the server says']]],
+ ['Cost control', [['Usage and cost tracking','Report each reply’s tokens and charge its cost to the budget'],['Budget cap','Refuse to send a request whose worst-case cost exceeds the budget left']]],
+ ['Security', [['API key validation','Reject a key with the wrong format or check digit, on every request']]]
+];
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+let n = 0;
+document.getElementById('areas').innerHTML = areas.map(([a, fs]) =>
+ `<div class="area"><h3>${a}</h3><ol>${fs.map(([t, d]) => `<li><b><i>${++n}</i>${t}</b><span>${esc(d)}</span></li>`).join('')}</ol></div>`).join('');
+
+const hl = (src) => src.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+ .replace(/(\/\/[^\n]*)|("[^"]*")|\b(const|await|new|for|of|import|from)\b|\b(\d+)\b|(\w+)(?=:)|\.(\w+)(?=\()/g, (m, cm, s, k, num, prop, fn) =>
+  cm ? `<span class="t-c">${cm}</span>` : s ? `<span class="t-s">${s}</span>` : k ? `<span class="t-k">${k}</span>` : num ? `<span class="t-n">${num}</span>` : prop ? `<span class="t-p">${prop}</span>` : `.<span class="t-f">${fn}</span>`);
+const steps = [
+ {l:['Create','client'], t:'The app creates a client', keyAnim:true, ex:'<div class="side"><div class="keyviz s1grid"><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>Example</div><pre class="snip">' + hl("import { Tinyllm } from \"tinyllm\";\n\nconst client = new Tinyllm({\n  apiKey: \"tl-build-4821abcd5\",   // see tiers and key format below\n  budget: 2.5,                    // this client\u2019s own spending cap, in SGD\n});") + '</pre></div><div class="s1card"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>Rules</div><div class="kv-body kv-rules"><ul class="s1list"><li><code>apiKey</code> string, required</li><li><code>budget</code> number &gt; 0 in SGD, optional</li><li><code>new Tinyllm()</code> throws a <code class="err">TypeError</code> if either rule is broken</li></ul></div></div><div class="s1card"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></svg>Errors</div><div class="kv-body kv-rules"><div>All of tinyllm’s error classes can be imported from it:</div><pre class="snip" style="margin-top:6px">' + hl("import { AuthenticationError } from \"tinyllm\";") + '</pre></div></div><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>Key format</div><div class="s1tiers"><span class="chiplabel">Tiers</span><div class="chips kv-chips"><span class="chip" role="button" tabindex="0" data-tier="free"><span class="n">Free</span></span><span class="chip on" role="button" tabindex="0" data-tier="build"><span class="n">Build</span></span><span class="chip" role="button" tabindex="0" data-tier="scale"><span class="n">Scale</span></span></div></div><div class="kv-body"><div class="kv-row"><span class="seg"><span class="cells"><i class="">t</i><i class="">l</i></span><small>prefix</small></span><span class="seg sep"><span class="cells"><i>-</i></span><small>&nbsp;</small></span><span class="seg"><span class="cells kv-tier"><i class="">b</i><i class="">u</i><i class="">i</i><i class="">l</i><i class="">d</i></span><small>tier (lowercase)</small></span><span class="seg sep"><span class="cells"><i>-</i></span><small>&nbsp;</small></span><span class="seg"><span class="cells"><i class="d" data-d>4</i><i class="d" data-d>8</i><i class="d" data-d>2</i><i class="d" data-d>1</i><i class="">a</i><i class="">b</i><i class="">c</i><i class="">d</i></span><small>8 lowercase letters or digits</small></span><span class="seg"><span class="cells"><i class="c">5</i></span><small>check digit</small></span><button class="kv-replay ico-only" type="button" aria-label="Replay the check digit animation" title="Replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg></button></div><div class="kv-sum">Check digit = (sum of the digits among the 8 characters) mod 10, so 0 if there are no digits</div><div class="kv-note">A key with an invalid format causes an <code class="err">AuthenticationError</code> when a request is made (step 5), not when the client is created</div></div></div></div></div>'},
+ {l:['Make','request'], t:'The app makes a request', ex:'<div class="side"><div class="keyviz s1grid"><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>Example</div><pre class="snip">' + hl("const stream = client.messages.stream({\n  model: \"small-1\",\n  max_output_tokens: 500,\n  system: \"You are a support assistant for ShopEasy. Be brief and polite.\",\n  messages: [\n    // \u2026 8 earlier turns \u2026\n    { role: \"user\",      content: \"Where is my order #7305?\" },\n    { role: \"assistant\", content: \"It shipped yesterday and arrives Friday.\" },\n    { role: \"user\",      content: \"Can I still change the delivery address?\" },\n  ],\n});") + '</pre></div><div class="s1card"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>Rules</div><div class="kv-body kv-rules"><ul class="s1list"><li><code>model</code> <code class="ty">&quot;small-1&quot; | &quot;large-1&quot;</code>, required</li><li><code>max_output_tokens</code> integer ≥ 4, required</li><li><code>system</code> string, optional</li><li><code>messages</code> array of <code class="ty">{ role: &quot;user&quot; | &quot;assistant&quot;, content: string }</code>, required; roles alternate, starting and ending with <code class="ty">&quot;user&quot;</code></li><li><code>stream()</code> throws a <code class="err">TypeError</code> if any rule is broken</li></ul></div></div><div class="s1card"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 9H9v6h6V9zm-2 4h-2v-2h2v2zm8-2V9h-2V7c0-1.1-.9-2-2-2h-2V3h-2v2h-2V3H9v2H7c-1.1 0-2 .9-2 2v2H3v2h2v2H3v2h2v2c0 1.1.9 2 2 2h2v2h2v-2h2v2h2v-2h2c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2zm-4 6H7V7h10v10z"/></svg>Models</div><div class="kv-body"><div class="chips kv-chips"><span class="chip on" role="button" tabindex="0" data-model="small-1"><span class="n">small-1</span></span><span class="chip" role="button" tabindex="0" data-model="large-1"><span class="n">large-1</span></span></div><div class="kv-minfo"><span><small>Context window</small><strong data-f="ctx">8,000 tokens</strong></span><span><small>Input price</small><strong data-f="in">S$0.40 per 1M tokens</strong></span><span><small>Output price</small><strong data-f="out">S$2.00 per 1M tokens</strong></span></div></div></div><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z"/></svg>Conversation</div><div class="kv-body"><div class="kv-row"><span class="seg"><span class="cells"><i class="s w msg sel" role="button" tabindex="0" data-msg="sys">system</i></span><small>system prompt</small></span><span class="seg"><span class="cells"><i class="u w msg" role="button" tabindex="0" data-msg="t1u">user</i><i class="a w msg" role="button" tabindex="0" data-msg="t1a">assistant</i></span><small>turn 1</small></span><span class="seg sep"><span class="cells"><i>…</i></span><small>&nbsp;</small></span><span class="seg"><span class="cells"><i class="u w msg" role="button" tabindex="0" data-msg="t9u">user</i><i class="a w msg" role="button" tabindex="0" data-msg="t9a">assistant</i></span><small>turn 9</small></span><span class="seg"><span class="cells"><i class="u w msg" role="button" tabindex="0" data-msg="q">user</i></span><small>latest question</small></span></div><div class="kv-msg"><small id="kvmsg-who">system prompt</small><span id="kvmsg-text">You are a support assistant for ShopEasy. Be brief and polite.</span></div><div class="kv-sum" style="margin-top:10px">A turn is a user message plus the assistant&rsquo;s reply. The final user message is the latest question, not part of a turn yet.</div></div></div></div></div>'},
+ {l:['Fit','context'], t:'Fit the context window', tokAnim:true, ex:'<div class="side"><div class="keyviz s1grid"><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 4H6v2l6.5 6L6 18v2h12v-3h-7l5-5-5-5h7z"/></svg>Token count</div><div class="kv-body"><div class="kv-rules kv-tokrules" style="margin-top:0"><span class="kv-k">Letters and digits</span><span class="kv-c">⌈length ÷ 4⌉ per unbroken run</span><span class="kv-d">a–z, A–Z, 0–9</span><span class="kv-k">Whitespace</span><span class="kv-c">0</span><span class="kv-d">anything matching <code>/\\s/</code></span><span class="kv-k">Anything else</span><span class="kv-c">1 per unit of <code>.length</code></span><span class="kv-d">punctuation, symbols, emoji, accented letters</span><span class="kv-k">Each message</span><span class="kv-c">+4</span><span class="kv-d"></span><span class="kv-k">System prompt</span><span class="kv-c">+4</span><span class="kv-d">if there is one</span></div><div class="kv-row tokrow" style="margin-top:24px"><i class="w" data-t data-n="2">Where</i><i class="w" data-t data-n="1">is</i><i class="w" data-t data-n="1">my</i><i class="w" data-t data-n="2">order</i><i class="w d" data-t data-n="1">#</i><i class="w" data-t data-n="1">7305</i><i class="w d" data-t data-n="1">?</i><i class="w s" data-t data-n="4">per message</i><span class="tokeq">= 13 tokens</span><button class="kv-replay tok-replay ico-only" type="button" aria-label="Replay the token count animation" title="Replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg></button></div></div></div><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>Fitting algorithm</div><div class="s1tiers"><span class="chiplabel">Context windows</span><div class="chips kv-chips"><span class="chip on" role="button" tabindex="0" data-show="small"><span class="n">small-1</span><span class="s">8,000 tokens</span></span><span class="chip" role="button" tabindex="0" data-show="large"><span class="n">large-1</span><span class="s">32,000 tokens</span></span></div></div><div class="kv-body kv-rules"><ol class="kv-steps"><li>Room = context window − <code>max_output_tokens</code></li><li>Keep the system prompt and the latest question</li><li>Drop whole turns, oldest first, until the token count ≤ room</li><li>Still too big → <code>stream()</code> throws a <code class="err">ContextLengthError</code> and nothing is sent</li></ol><div class="kv-note">tinyllm trims a copy; the app’s own <code>messages</code> array is never changed</div></div><div class="s1strip"><div data-v="small"><div class="kv-row ctxrow"><span class="seg"><span class="cells"><i class="w d">System prompt</i></span><small>23</small><small class="st">always kept</small></span><span class="seg x" data-drop><span class="cells"><i class="w">Turn 1</i></span><small>35</small><small class="st">dropped</small></span><span class="seg x" data-drop><span class="cells"><i class="w">Turn 2</i></span><small>1,365</small><small class="st">dropped</small></span><span class="seg x" data-drop><span class="cells"><i class="w">Turn 3</i></span><small>420</small><small class="st">dropped</small></span><span class="seg"><span class="cells"><i class="w">Turns 4–9</i></span><small>7,160</small><small class="st">kept</small></span><span class="seg"><span class="cells"><i class="w d">Latest question</i></span><small>16</small><small class="st">always kept</small></span><span class="seg sep"><span class="cells"><i>=</i></span><small>&nbsp;</small></span><span class="seg tot"><span class="cells"><i class="w c ctx-n">7,199</i></span><small class="o">total</small><small class="st g"><span class="s-over">over 7,500</span><span class="s-fit">fits in 7,500</span></small></span><button class="kv-replay ctx-replay ico-only" type="button" aria-label="Replay the fitting animation" title="Replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg></button></div></div><div data-v="large" hidden><div class="kv-row ctxrow"><span class="seg"><span class="cells"><i class="w d">System prompt</i></span><small>23</small><small class="st">always kept</small></span><span class="seg"><span class="cells"><i class="w">Turn 1</i></span><small>35</small><small class="st">kept</small></span><span class="seg"><span class="cells"><i class="w">Turn 2</i></span><small>1,365</small><small class="st">kept</small></span><span class="seg"><span class="cells"><i class="w">Turn 3</i></span><small>420</small><small class="st">kept</small></span><span class="seg"><span class="cells"><i class="w">Turns 4–9</i></span><small>7,160</small><small class="st">kept</small></span><span class="seg"><span class="cells"><i class="w d">Latest question</i></span><small>16</small><small class="st">always kept</small></span><span class="seg sep"><span class="cells"><i>=</i></span><small>&nbsp;</small></span><span class="seg tot"><span class="cells"><i class="w c ctx-n">9,019</i></span><small class="o">total</small><small class="st g">fits in 31,500</small></span></div></div></div></div></div></div>'},
+ {l:['Check','budget'], t:'Check the budget', ex:'<div class="side"><div class="keyviz s1grid"><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>Budgeting algorithm</div><div class="kv-body kv-rules"><ol class="kv-steps"><li>No <code>budget</code> → skip the check and send</li><li>Worst-case cost = input tokens × input price + <code>max_output_tokens</code> × output price</li><li>Worst-case cost &gt; budget left → <code>stream()</code> throws a <code class="err">BudgetExceededError</code> and nothing is sent</li></ol></div></div><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z"/></svg>Prices per 1M tokens</div><div class="chips kv-chips"><span class="chip on" role="button" tabindex="0" data-show="small"><span class="n">small-1</span><span class="s">input S$0.40, output S$2.00</span></span><span class="chip" role="button" tabindex="0" data-show="large"><span class="n">large-1</span><span class="s">input S$3.00, output S$15.00</span></span></div><div class="s1calc"><div data-v="small"><div class="ctx"><span class="k">Input</span><span class="k">7,199 tokens × S$0.40 / 1M</span><span class="k r">S$0.00288</span><span class="k">Output, worst case</span><span class="k">500 tokens (<em>max_output_tokens</em>) × S$2.00 / 1M</span><span class="k r">S$0.00100</span><span class="k"><strong>Worst-case cost</strong></span><span class="k"></span><span class="k r"><strong>S$0.00388</strong></span></div>Budget left S$2.50 ≥ S$0.00388 → <span class="g">OK to send</span>.</div><div data-v="large" hidden><div class="ctx"><span class="k">Input</span><span class="k">9,019 tokens × S$3.00 / 1M</span><span class="k r">S$0.02706</span><span class="k">Output, worst case</span><span class="k">500 tokens (<em>max_output_tokens</em>) × S$15.00 / 1M</span><span class="k r">S$0.00750</span><span class="k"><strong>Worst-case cost</strong></span><span class="k"></span><span class="k r"><strong>S$0.03456</strong></span></div>Budget left S$2.50 ≥ S$0.03456 → <span class="g">OK to send</span>.</div></div></div></div></div>'},
+ {l:['Send','request'], t:'Send the request to the server', ex:'<p class="srvnote">The <code>client</code> sends the request to an <strong class="hl">in-process server</strong>: a module inside tinyllm, so there is nothing to start. Like a real provider, it <strong class="hl">validates API keys</strong>, <strong class="hl">enforces rate limits</strong> per key and <strong class="hl">generates the replies</strong>.</p><div class="keyviz s1grid"><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>Example</div><pre class="snip">' + hl("// a real SDK would send an HTTP POST here instead\nconst res = await server.handle(this.apiKey, {\n  model: \"small-1\",\n  max_output_tokens: 500,\n  system: \"You are a support assistant for ShopEasy. Be brief and polite.\",\n  messages: [\n    // \u2026 turns 4\u20139 and the latest question\n    { role: \"user\",      content: \"Where is my order #7305?\" },\n    { role: \"assistant\", content: \"It shipped yesterday and arrives Friday.\" },\n    { role: \"user\",      content: \"Can I still change the delivery address?\" },\n  ],\n});") + '</pre></div><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>Server replies</div><div class="s1tiers"><span class="chiplabel"><code>res.status</code></span><div class="chips kv-chips"><span class="chip on" role="button" tabindex="0" data-show="s200"><span class="n">200</span></span><span class="chip" role="button" tabindex="0" data-show="s401"><span class="n">401</span></span><span class="chip" role="button" tabindex="0" data-show="s413"><span class="n">413</span></span><span class="chip" role="button" tabindex="0" data-show="s429"><span class="n">429</span></span></div></div><div class="kv-msg" style="margin-top:8px" data-v="s200"><span>The server streams the reply chunk by chunk in <code>res.body</code>, stopping at <code>max_output_tokens</code>; tinyllm passes each chunk into the app’s stream</span></div><div class="kv-msg" style="margin-top:8px" data-v="s401" hidden><span>The API key is invalid; tinyllm throws an <code class="err">AuthenticationError</code></span></div><div class="kv-msg" style="margin-top:8px" data-v="s413" hidden><span>The request needs more tokens than the key’s per-minute limit, so it can never fit; tinyllm throws a <code class="err">RequestTooLargeError</code></span></div><div class="kv-msg" style="margin-top:8px" data-v="s429" hidden><span>The key’s rate limit is used up for now; tinyllm waits and retries, and throws a <code class="err">RateLimitError</code> if retries run out</span></div></div></div>'},
+ {l:['Rate','limit'], t:'The server checks the rate limit', ex:'<p class="srvnote">The server enforces rate limits with <strong class="hl">two buckets</strong> per API key, one for <strong class="hl">requests</strong> and one for <strong class="hl">tokens</strong>. Both refill steadily, up to their per-minute limit. Each request takes <strong class="hl">1 from the requests bucket</strong> and, since the reply length is unknown, reserves its <strong class="hl">input tokens + <code>max_output_tokens</code></strong> from the tokens bucket. After the reply, the unused part of <code>max_output_tokens</code> goes back into the tokens bucket.</p><div class="keyviz s1grid"><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z"/></svg>Tiers</div><div class="chips kv-chips"><span class="chip" role="button" tabindex="0" data-show="free"><span class="n">Free</span></span><span class="chip on" role="button" tabindex="0" data-show="build"><span class="n">Build</span></span><span class="chip" role="button" tabindex="0" data-show="scale"><span class="n">Scale</span></span></div><div class="kv-minfo" data-v="free" hidden><span><small>Requests per minute</small><strong>20</strong></span><span><small>Requests refill</small><strong>1 every 3 seconds</strong></span><span><small>Tokens per minute</small><strong>10,000</strong></span><span><small>Tokens refill</small><strong>≈ 167 per second</strong></span></div><div class="kv-minfo" data-v="build"><span><small>Requests per minute</small><strong>60</strong></span><span><small>Requests refill</small><strong>1 per second</strong></span><span><small>Tokens per minute</small><strong>40,000</strong></span><span><small>Tokens refill</small><strong>≈ 667 per second</strong></span></div><div class="kv-minfo" data-v="scale" hidden><span><small>Requests per minute</small><strong>300</strong></span><span><small>Requests refill</small><strong>5 per second</strong></span><span><small>Tokens per minute</small><strong>200,000</strong></span><span><small>Tokens refill</small><strong>≈ 3,333 per second</strong></span></div></div><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>Server replies</div><div class="chips kv-chips"><span class="chip on" role="button" tabindex="0" data-show="r413"><span class="n">413</span></span><span class="chip" role="button" tabindex="0" data-show="r429"><span class="n">429</span></span></div><div class="kv-msg" style="margin-top:8px;max-width:none" data-v="r413"><span>The request is bigger than a full bucket, so it can never fit; tinyllm throws a <code class="err">RequestTooLargeError</code> without retrying</span></div><div class="kv-msg" style="margin-top:8px;max-width:none" data-v="r429" hidden><span>A bucket is short. The server sets the <strong class="hl">Retry-After</strong> header to the seconds until every bucket has enough, rounded up to whole seconds. tinyllm waits exactly that long and tries again, up to 3 attempts in all, then throws a <code class="err">RateLimitError</code><small style="display:block;margin-top:4px">e.g. on Build, 2,499 tokens short → 2,499 ÷ ≈ 667 per second = 3.75 → 4 s</small></span></div><div class="kv-note" style="margin-top:8px">A 413 or 429 still takes 1 request (no tokens) from the requests bucket, if it has one</div></div></div>'},
+ {l:['Stream','response'], t:'Stream the response', ex:'<p class="srvnote">The server’s reply reads like a real model’s answer, but is <strong class="hl">deterministic</strong>, built from a long, fixed passage of <strong class="hl">W words</strong> (no punctuation) shipped with tinyllm.</p><div class="keyviz s1grid"><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h12v-2H3v2zM3 6v2h18V6H3zm0 7h18v-2H3v2z"/></svg>Generating the reply</div><div class="kv-body kv-rules"><ol class="kv-steps"><li>h = the sum of the latest question’s character codes (<code>charCodeAt</code>)</li><li>Skip the first h mod W words of the passage, then start, wrapping around at the end</li><li>Run for n = 60 + (h mod 121) words; if n &gt; 80 → two paragraphs, the first with ⌊n ÷ 2⌋ words</li><li>Stop after the last whole word that keeps <code>output_tokens</code> ≤ <code>max_output_tokens</code>, where <code>output_tokens</code> is the reply counted with the step 3 rule, as one message (+4)</li></ol></div></div><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>Streaming the reply</div><pre class="snip">' + hl("for await (const chunk of stream) {\n  showOnScreen(chunk);\n}\nconst { usage, stop_reason } = await stream.done;") + '</pre></div><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>Rules</div><div class="kv-body kv-rules"><ul class="s1list"><li><code>chunk</code> <code class="ty">w + " "</code> for each reply word w, <code class="ty">w + "\\n\\n"</code> for the last word of paragraph 1 if there are two, <code class="ty">w</code> for the final word</li><li><code>stop_reason</code> <code class="ty">"end_turn"</code> if the reply finished, <code class="ty">"max_output_tokens"</code> if it was cut off</li><li><code>usage</code> <code class="ty">{ input_tokens: number, output_tokens: number }</code></li><li><code class="err">AuthenticationError</code>, <code class="err">RequestTooLargeError</code>, <code class="err">RateLimitError</code> thrown by the <code>for await</code> loop; <code>stream.done</code> rejects with the same error</li></ul></div></div><div class="s1card s1wide"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 16.5l6-4.5-6-4.5v9zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>Example reply stream<button class="kv-replay ch-replay ico-only" type="button" aria-label="Replay the example stream" title="Replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg></button></div><div id="chslot"></div></div></div>', chunks:['commodo ','non ','lorem ','officia ','esse ','enim ','velit ','Adipiscing ','consectetur ','in ','culpa ','nostrud ','velit ','aliqua ','sed ','occaecat ','excepteur ','sed ','sed ','occaecat ','Ex ','lorem ','consequat ','exercitation ','nostrud ','sunt ','anim ','sunt ','adipiscing ','Ut ','consequat ','aliqua ','amet ','voluptate ','aliqua ','commodo ','excepteur ','cillum ','deserunt ','non ','dolore ','dolore ','Ullamco ','laborum ','id ','labore ','culpa ','fugiat ','eu ','fugiat ','Anim ','ipsum ','aliqua ','mollit ','aute ','qui ','dolore ','eu ','elit ','Labore ','sint ','et ','aute ','duis\n\n','sed ','sit ','voluptate ','duis ','labore ','culpa ','aute ','adipiscing ','aute ','magna ','Sunt ','est ','cupidatat ','eiusmod ','laborum ','ipsum ','occaecat ','dolor ','proident ','dolor ','officia ','consequat ','fugiat ','qui ','Do ','commodo ','dolor ','dolore ','minim ','nisi ','sit ','reprehenderit ','eiusmod ','anim ','fugiat ','labore ','sed ','sunt ','Nulla ','eu ','eu ','ipsum ','ut ','reprehenderit ','ut ','nulla ','nulla ','laborum ','aliqua ','et ','duis ','consequat ','Qui ','excepteur ','magna ','culpa ','deserunt ','eu ','voluptate ','culpa ','cillum ','enim ','Fugiat ','incididunt ','ullamco'], after:''},
+ {l:['Record &','refund'], t:'Record & refund', ex:'<p class="srvnote">When the stream ends, tinyllm charges the reply to the budget and the server gives back the output tokens it didn’t use.</p><div class="kv-note" style="margin:-6px 0 12px">The actual billing is the provider’s job, against the account that owns the API key; the fake server leaves it out. tinyllm’s budget only tracks what this client has spent, so the app can stop itself.</div><div class="keyviz s1grid"><div class="s1card"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>Budget <small>in tinyllm</small></div><ol class="kv-steps"><li>Cost = <code>input_tokens</code> × input price + <code>output_tokens</code> × output price</li><li>If there is a budget, the cost is taken off it</li></ol><div class="snip-title" style="margin-top:14px">The app can also read or top up the budget</div><pre class="snip" style="margin-top:6px">' + hl("client.budget       // what is left\nclient.budget += 5  // top it up") + '</pre><ul class="s8list"><li><code>client.budget</code> is <code>undefined</code> if there is no budget; setting <code>client.budget</code> to anything but a number &gt; 0 throws a <code class="err">TypeError</code></li><li><code>client.budget</code> is updated before <code>stream.done</code> resolves; tinyllm keeps reading the reply even if the app doesn’t, so every reply is charged</li></ul></div><div class="s1card"><div class="s1h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h20v-4H2v4zm2-3h2v2H4v-2zM2 4v4h20V4H2zm4 3H4V5h2v2zm-4 7h20v-4H2v4zm2-3h2v2H4v-2z"/></svg>Tokens bucket <small>on the fake server</small></div><ol class="kv-steps"><li>The request reserved input tokens + <code>max_output_tokens</code> (step 6)</li><li>After the reply, <code>max_output_tokens</code> − <code>output_tokens</code> go back into the key’s tokens bucket</li></ol></div></div>'}
+];
+const fig = document.getElementById('pipe'), svg = document.getElementById('pipeSvg'), cap = document.getElementById('cap');
+const savedStep = (() => { try { const n = Number(localStorage.getItem('m1-step')); return Number.isInteger(n) && n >= 0 && n < steps.length ? n : 0; } catch { return 0; } })();
+let ctxTimers = [], painted = -1, cur = savedStep, playing = false, timer = null, chunkTimers = [], pos = []
+
+const draw = () => {
+ const W = fig.clientWidth, narrow = W < 640;
+ const H = narrow ? steps.length * 56 + 40 : 214;
+ if (fig.clientHeight !== H) fig.style.height = H + 'px';
+ const m = 44;
+ pos = steps.map((s, i) => narrow ? {x: 36, y: 34 + i * 56} : {x: m + i * (W - 2 * m) / (steps.length - 1), y: 56});
+ const a = pos.at(4), b = pos.at(6), c = pos.at(5), d = pos.at(7);
+ const pv = narrow ? {x: W - 16 - 140, y: (a.y + d.y) / 2 - 17, w: 140} : {x: (a.x + d.x) / 2 - 95, y: 148, w: 190};
+ const pvMid = {x: pv.x + pv.w / 2, y: pv.y + 17};
+ const route = 'M' + pos.map(p => `${p.x} ${p.y}`).join(' L');
+ const lab = (s, p) => narrow
+  ? `<text x="${p.x + 26}" y="${p.y + 5}">${s.l.join(' ')}</text>`
+  : `<text x="${p.x}" y="${p.y + 38}" text-anchor="middle">${s.l.map((w, j) => `<tspan x="${p.x}" dy="${j ? 16 : 0}">${w}</tspan>`).join('')}</text>`;
+ const pl = (p) => narrow ? `M${p.x + 16} ${p.y} H${pv.x}` : `M${p.x} ${p.y + 16} V${pv.y}`;
+ svg.innerHTML = `<path class="wire" d="${route}"/>
+  <path class="pline" id="pl1" d="${pl(a)}"/><path class="pline" id="pl3" d="${pl(c)}"/><path class="pline" id="pl4" d="${pl(b)}"/><path class="pline" id="pl5" d="${pl(d)}"/>
+  <g><rect class="pv-box" id="pvR" x="${pv.x}" y="${pv.y}" width="${pv.w}" height="34" rx="6"/>
+  <text x="${pvMid.x}" y="${pv.y + 22}" text-anchor="middle" class="pv-t" id="pvT">${narrow ? 'Fake server' : 'In-process server (a fake)'}</text></g>
+  ${steps.map((s, i) => { const q = pos.at(i), hit = narrow ? `x="${q.x - 22}" y="${q.y - 24}" width="150" height="48"` : `x="${q.x - 38}" y="${q.y - 22}" width="76" height="80"`; return `<g class="st" id="st${i}" data-i="${i}" role="button" tabindex="0" aria-label="Go to step ${i + 1}: ${s.t}"><rect ${hit} fill="transparent"/><circle cx="${q.x}" cy="${q.y}" r="13"/>${lab(s, q)}</g>`; }).join('')}
+  <g id="tok"><circle r="7" class="tok1"/><circle r="12" class="tok2"/></g>`;
+ const pt = document.getElementById('pvT'), pr = document.getElementById('pvR');
+ const bw = Math.min(W - 32, Math.max(Math.ceil(pt.getComputedTextLength()) + 32, narrow ? 0 : d.x - a.x + 40));
+ const bx = narrow ? W - 16 - bw : Math.max(16, Math.min(W - 16 - bw, pvMid.x - bw / 2));
+ pr.setAttribute('x', bx); pr.setAttribute('width', bw); pt.setAttribute('x', bx + bw / 2);
+ [['pl1', 4], ['pl3', 5], ['pl4', 6], ['pl5', 7]].forEach(([id, i]) => {
+  const bb = document.querySelector(`#st${i} text`).getBBox(), q = pos.at(i), line = document.getElementById(id);
+  line.setAttribute('d', narrow ? `M${bb.x + bb.width + 10} ${q.y} H${bx}` : `M${q.x} ${bb.y + bb.height + 8} V${pv.y}`);
+ });
+ const tok = document.getElementById('tok');
+ tok.style.transition = 'none';
+ tok.style.transform = `translate(${pos.at(cur).x}px,${pos.at(cur).y}px)`;
+ tok.getBoundingClientRect();
+ tok.style.transition = '';
+ cap.style.minHeight = '';
+ paint(false);
+};
+
+const tokAnim = () => {
+ chunkTimers.forEach(clearTimeout); chunkTimers = [];
+ let t = 400;
+ cap.querySelectorAll('.tokrow').forEach((row) => {
+  const cells = [...row.querySelectorAll('i[data-t]')], eq = row.querySelector('.tokeq');
+  cells.forEach((c) => { if (!c.dataset.w) c.dataset.w = c.textContent; c.textContent = c.dataset.w; c.classList.remove('num', 'kv-pop'); c.style.minWidth = ''; });
+  cells.forEach((c) => { c.style.minWidth = c.offsetWidth + 'px'; });
+  if (eq) { eq.style.visibility = 'hidden'; eq.classList.remove('kv-pop'); }
+  cells.forEach((c) => { chunkTimers.push(setTimeout(() => { c.textContent = c.dataset.n; c.classList.add('num', 'kv-pop'); }, t)); t += 420; });
+  chunkTimers.push(setTimeout(() => { if (eq) { eq.style.visibility = 'visible'; eq.classList.add('kv-pop'); } }, t + 100));
+ });
+};
+const ctxAnim = () => {
+ ctxTimers.forEach(clearTimeout); ctxTimers = [];
+ const row = cap.querySelector('[data-v="small"] .ctxrow'); if (!row) return;
+ const segs = [...row.querySelectorAll('.seg[data-drop]')], n = row.querySelector('.ctx-n'), fit = row.querySelector('.tot small.st');
+ const vals = [9019, 8984, 7619, 7199], fmt = (v) => v.toLocaleString('en-US');
+ segs.forEach(g => { g.classList.remove('x', 'kv-pop'); g.querySelector('small.st').textContent = 'kept'; });
+ n.textContent = fmt(vals[0]); n.classList.remove('kv-pop'); fit.classList.remove('g');
+ let t = 700;
+ segs.forEach((g, j) => { ctxTimers.push(setTimeout(() => { g.classList.add('x', 'kv-pop'); g.querySelector('small.st').textContent = 'dropped'; n.textContent = fmt(vals[j + 1]); n.classList.remove('kv-pop'); void n.offsetWidth; n.classList.add('kv-pop'); }, t)); t += 800; });
+ ctxTimers.push(setTimeout(() => { fit.classList.add('g'); }, t - 400));
+};
+const keyAnim = () => {
+ chunkTimers.forEach(clearTimeout); chunkTimers = [];
+ const ds = [...cap.querySelectorAll('.kv-row i[data-d]')], c = cap.querySelector('.kv-row i.c');
+ ds.forEach(d => d.classList.remove('d', 'kv-pop'));
+ if (c) { c.style.visibility = 'hidden'; c.classList.remove('kv-pop'); }
+ ds.forEach((d, j) => chunkTimers.push(setTimeout(() => d.classList.add('d', 'kv-pop'), 300 + j * 450)));
+ chunkTimers.push(setTimeout(() => { if (c) { c.style.visibility = 'visible'; c.classList.add('kv-pop'); } }, 300 + ds.length * 450 + 350));
+};
+const copyText = async (text) => {
+ try { await navigator.clipboard.writeText(text); return true; } catch {}
+ try { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch { return false; }
+};
+const addCopy = (root) => {
+ root.querySelectorAll('pre.snip').forEach((pre) => {
+  if (pre.parentElement.classList.contains('codewrap')) return;
+  const wrap = document.createElement('div'); wrap.className = 'codewrap';
+  wrap.style.marginTop = getComputedStyle(pre).marginTop;
+  pre.replaceWith(wrap); wrap.appendChild(pre); pre.style.marginTop = '0';
+  const ICON_COPY = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const ICON_OK = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICON_FAIL = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'copybtn'; btn.innerHTML = ICON_COPY;
+  btn.setAttribute('aria-label', 'Copy code to clipboard'); btn.title = 'Copy';
+  btn.addEventListener('click', async () => {
+   const ok = await copyText(pre.innerText);
+   btn.innerHTML = ok ? ICON_OK : ICON_FAIL; btn.title = ok ? 'Copied' : 'Copy failed'; btn.classList.toggle('done', ok);
+   clearTimeout(btn._t); btn._t = setTimeout(() => { btn.innerHTML = ICON_COPY; btn.title = 'Copy'; btn.classList.remove('done'); }, 1500);
+  });
+  wrap.appendChild(btn);
+ });
+};
+const paint = (withChunks) => {
+ steps.forEach((s, i) => {
+  const g = document.getElementById('st' + i);
+  if (g) g.setAttribute('class', 'st' + (i < cur ? ' done' : i === cur ? ' on' : ''));
+ });
+ const p1 = document.getElementById('pl1'), p3 = document.getElementById('pl3');
+ if (p1) p1.setAttribute('class', 'pline' + (cur === 4 ? ' ok' : ''));
+ if (p3) p3.setAttribute('class', 'pline' + (cur === 5 ? ' ok' : ''));
+ const p4 = document.getElementById('pl4');
+ if (p4) p4.setAttribute('class', 'pline' + (cur === 6 ? ' ok' : ''));
+ const p5 = document.getElementById('pl5');
+ if (p5) p5.setAttribute('class', 'pline' + (cur === 7 ? ' ok' : ''));
+ const tok = document.getElementById('tok');
+ if (tok && pos.length) tok.style.transform = `translate(${pos.at(cur).x}px,${pos.at(cur).y}px)`;
+ if (!withChunks && painted === cur) return;
+ painted = cur;
+ const s = steps.at(cur);
+ chunkTimers.forEach(clearTimeout); chunkTimers = [];
+ ctxTimers.forEach(clearTimeout); ctxTimers = [];
+ if (s.chunks) {
+  cap.innerHTML = `<b>Step ${cur + 1} of ${steps.length}: ${s.t}</b>${s.ex ? `<div class="ex" style="margin-bottom:8px">${s.ex}</div>` : ''}<div class="chunks" id="ch"></div>${s.after ? `<div class="ex" id="aft" style="visibility:hidden;margin-top:6px">${s.after}</div>` : ''}`;
+  const ch = document.getElementById('ch');
+  const chSlot = cap.querySelector('#chslot'); if (chSlot) { chSlot.appendChild(ch); ch.style.margin = '0'; }
+  const add = (c) => { const sp = document.createElement('span'); const m = c.match(/^(.*?)(\n\n| )?$/s); sp.textContent = m[1]; if (m[2]) { const t = document.createElement('i'); t.textContent = m[2] === ' ' ? '␣' : '\\n\\n'; sp.appendChild(t); } ch.appendChild(sp); if (m[2] === '\n\n') { const br = document.createElement('div'); br.className = 'chbr'; ch.appendChild(br); } };
+  const aft = document.getElementById('aft');
+  const show = () => { if (aft) aft.style.visibility = 'visible'; };
+  if (withChunks && !reduce) { const gap = s.chunks.length > 20 ? 30 : 450; s.chunks.forEach((c, j) => chunkTimers.push(setTimeout(() => add(c), 350 + j * gap))); chunkTimers.push(setTimeout(show, 350 + s.chunks.length * gap)); }
+  else { s.chunks.forEach(add); show(); }
+ } else {
+  cap.innerHTML = `<b>Step ${cur + 1} of ${steps.length}: ${s.t}</b><div class="ex">${s.ex}</div>`;
+  if (s.keyAnim && withChunks && !reduce) keyAnim();
+  if (s.convAnim && withChunks && !reduce) convAnim();
+  if (s.tokAnim && withChunks && !reduce) { tokAnim(); ctxAnim(); }
+ }
+ addCopy(cap);
+};
+
+const pickTier = (e) => {
+ const chip = e.target.closest('.kv-chips .chip'); if (!chip) return;
+ if (e.type === 'keydown') { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); }
+ chip.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === chip));
+ const pre = cap.querySelector('pre.snip');
+ if (chip.dataset.show) { const vals = [...chip.parentElement.querySelectorAll('[data-show]')].map(c => c.dataset.show); cap.querySelectorAll('[data-v]').forEach(v => { if (!vals.includes(v.dataset.v)) return; v.hidden = v.dataset.v !== chip.dataset.show; if (!v.hidden && !reduce) { v.classList.remove('kv-in'); void v.offsetWidth; v.classList.add('kv-in'); } }); if (chip.dataset.show === 'small' && !reduce) ctxAnim(); return; }
+ if (chip.dataset.model) {
+  if (pre) pre.innerHTML = pre.innerHTML.replace(/"(small|large)-1"/, `"${chip.dataset.model}"`);
+  const M = { 'small-1': { ctx: '8,000 tokens', in: 'S$0.40 per 1M tokens', out: 'S$2.00 per 1M tokens' }, 'large-1': { ctx: '32,000 tokens', in: 'S$3.00 per 1M tokens', out: 'S$15.00 per 1M tokens' } }[chip.dataset.model];
+  cap.querySelectorAll('.kv-minfo [data-f]').forEach((el, j) => { el.textContent = M[el.dataset.f]; if (!reduce) { el.classList.remove('kv-in'); void el.offsetWidth; el.style.animationDelay = (j * 90) + 'ms'; el.classList.add('kv-in'); } });
+  return;
+ }
+ if (pre) pre.innerHTML = pre.innerHTML.replace(/tl-(free|build|scale)-4821abcd5"<\/span>, +/, `tl-${chip.dataset.tier}-4821abcd5"</span>,${' '.repeat(3 + 5 - chip.dataset.tier.length)}`);
+ const t = cap.querySelector('.kv-tier'); if (!t) return;
+ t.innerHTML = [...chip.dataset.tier].map(c => `<i class="${reduce ? '' : 'kv-pop'}">${c}</i>`).join('');
+};
+cap.addEventListener('click', pickTier);
+cap.addEventListener('click', (e) => { const r = e.target.closest('.kv-replay'); if (!r) return; if (r.classList.contains('conv-replay')) convAnim(); else if (r.classList.contains('ctx-replay')) ctxAnim(); else if (r.classList.contains('ch-replay')) paint(true); else if (r.classList.contains('tok-replay')) tokAnim(); else keyAnim(); });
+cap.addEventListener('keydown', pickTier);
+const MSGS = {
+ sys: ['system prompt', 'You are a support assistant for ShopEasy. Be brief and polite.'],
+ t1u: ['turn 1 · user', 'Hi, do you ship to Australia?'],
+ t1a: ['turn 1 · assistant', 'Yes. Delivery to Australia takes 3 to 5 working days.'],
+ t9u: ['turn 9 · user', 'Where is my order #7305?'],
+ t9a: ['turn 9 · assistant', 'It shipped yesterday and arrives Friday.'],
+ q: ['latest question · user', 'Can I still change the delivery address?'],
+};
+const pickMsg = (e) => {
+ const el = e.target.closest('.kv-row i.msg'); if (!el) return;
+ if (e.type === 'keydown') { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); }
+ chunkTimers.forEach(clearTimeout); chunkTimers = [];
+ selectMsg(el);
+};
+const selectMsg = (el) => {
+ cap.querySelectorAll('.kv-row i.msg').forEach(x => x.classList.toggle('sel', x === el));
+ const [who, text] = MSGS[el.dataset.msg];
+ const w = document.getElementById('kvmsg-who'), t = document.getElementById('kvmsg-text');
+ if (!w || !t) return;
+ w.textContent = who; t.textContent = text;
+ if (!reduce) { const box = t.parentElement; box.classList.remove('kv-in'); void box.offsetWidth; box.classList.add('kv-in'); }
+};
+const convAnim = () => {
+ chunkTimers.forEach(clearTimeout); chunkTimers = [];
+ const els = [...cap.querySelectorAll('.kv-row i.msg')];
+ els.forEach((el, j) => chunkTimers.push(setTimeout(() => selectMsg(el), 200 + j * 1100)));
+};
+cap.addEventListener('click', pickMsg);
+cap.addEventListener('keydown', pickMsg);
+const go = (i, anim) => { cur = (i + steps.length) % steps.length; try { localStorage.setItem('m1-step', String(cur)); } catch {} paint(anim); };
+const tick = () => {
+ clearTimeout(timer);
+ if (!playing) return;
+ const wait = steps.at(cur).chunks ? 4800 : steps.at(cur).keyAnim ? 3600 : steps.at(cur).convAnim ? 7200 : steps.at(cur).tokAnim ? 5000 : cur === steps.length - 1 ? 3600 : 2300;
+ timer = setTimeout(() => { go(cur + 1, true); tick(); }, wait);
+};
+const setPlay = () => { playing = false; clearTimeout(timer); };
+document.getElementById('next').addEventListener('click', () => { setPlay(false); go(cur + 1, true); });
+document.getElementById('prev').addEventListener('click', () => { setPlay(false); go(cur - 1, true); });
+const pick = (e) => { const g = e.target.closest('.st'); if (!g) return; e.preventDefault(); setPlay(false); go(Number(g.dataset.i), true); };
+svg.addEventListener('click', pick);
+svg.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') pick(e); });
+let roW = -1;
+const pipeRO = new ResizeObserver((es) => { const w = Math.round(es.at(-1).contentRect.width); if (w === roW) return; roW = w; draw(); });
+pipeRO.observe(fig);
+if (document.fonts) document.fonts.ready.then(() => { draw(); setTimeout(() => paint(true), 400); });
+setPlay(playing);
+
+const faults = [
+ ['TOK-1','Message overhead not counted',1],['CTX-3','System prompt dropped when tight',0],['TOK-3','Emoji counted as 1 token',1],['TOK-2','Letters ÷ 4 rounded down',1],
+ ['CTX-2','Output reserve ignored',1],['CTX-4','Half a turn dropped',0],['KEY-1','Wrong check digit accepted',1],['STR-2','Paragraph break lost',1],
+ ['STR-4','Last word dropped',1],['STR-5','end_turn reported when cut off',1],['RTY-1','A 413 retried',1],['RTY-3','Retry-After header ignored',1],
+ ['RTY-4','One attempt too many',1],['RL-6','Rejected request not counted',0],['RL-5','Unused output not refunded',1],['RL-3','Oversized request gets 429',1],
+ ['RL-4','Only one limit checked',1],['PRC-1','Output priced at input rate',0],['BUD-1','Cap checked after sending',1],['USG-2','Retried attempt billed twice',1]
+];
+const board = document.getElementById('board'), tally = document.getElementById('tally');
+board.innerHTML = faults.map(([id, d]) => `<div class="cell"><code>${id}</code>${d}<span class="v"></span></div>`).join('');
+const cells = [...board.children];
+const caught = faults.filter(f => f.at(2)).length;
+const setCell = (c, f) => { c.className = 'cell ' + (f.at(2) ? 'c' : 'm'); c.querySelector('.v').textContent = f.at(2) ? 'Caught' : 'Missed'; };
+const setTally = (k, t) => { tally.innerHTML = `${k} / ${t}<small>faults caught</small>`; };
+let runTimers = [];
+const finish = () => { cells.forEach((c, i) => setCell(c, faults.at(i))); setTally(caught, faults.length); };
+const run = () => {
+ runTimers.forEach(clearTimeout); runTimers = [];
+ if (reduce) { finish(); return; }
+ cells.forEach(c => { c.className = 'cell'; c.querySelector('.v').textContent = ''; });
+ setTally(0, faults.length);
+ let k = 0;
+ cells.forEach((c, i) => {
+  runTimers.push(setTimeout(() => c.classList.add('scan'), i * 170));
+  runTimers.push(setTimeout(() => { setCell(c, faults.at(i)); if (faults.at(i).at(2)) k++; setTally(k, faults.length); }, i * 170 + 260));
+ });
+};
+finish();
+document.getElementById('replay').addEventListener('click', run);
+let seen = false;
+const boardIO = new IntersectionObserver(es => { if (!seen && es.some(e => e.isIntersecting)) { seen = true; run(); } }, {threshold: .4});
+boardIO.observe(board);
+}
+</script>
+<script>
+document.querySelectorAll('.copy-btn').forEach(b => b.addEventListener('click', async () => {
+ const t = b.dataset.copy, icon = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+ let ok = false;
+ try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
+  const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { ok = document.execCommand('copy'); } catch (e2) {}
+  ta.remove();
+ }
+ b.innerHTML = icon(ok ? 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z' : 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'); b.title = ok ? 'Copied' : 'Copy failed';
+ clearTimeout(b._t); b._t = setTimeout(() => { b.innerHTML = icon('M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z'); b.title = 'Copy'; }, 1500);
+}));
+</script>
+<script>
+(() => {
+ const nav = document.querySelector('nav.scroll');
+ const box = nav.querySelector('.navlinks');
+ const links = [...box.querySelectorAll('a[href^="#"]')];
+ const secs = links.map(a => document.querySelector(a.getAttribute('href')));
+ const root = document.documentElement;
+ let lock = null, lockTimer = 0, ticking = false;
+ const fades = () => {
+  const max = box.scrollWidth - box.clientWidth;
+  box.style.setProperty('--fl', box.scrollLeft > 1 ? '16px' : '0px');
+  box.style.setProperty('--fr', box.scrollLeft < max - 1 ? '28px' : '0px');
+ };
+ const setPad = () => { root.style.scrollPaddingTop = (nav.offsetHeight - 1) + 'px'; fades(); };
+ box.addEventListener('scroll', fades, { passive: true });
+ const mark = (cur) => {
+  links.forEach((a, i) => {
+   const on = i === cur;
+   a.classList.toggle('on', on);
+   if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+  });
+  const a = links[cur];
+  if (a && box.scrollWidth > box.clientWidth) {
+   const l = a.offsetLeft - box.offsetLeft - 8, r = l + 16 + a.offsetWidth - box.clientWidth;
+   if (box.scrollLeft > l) box.scrollTo({ left: l, behavior: 'smooth' });
+   else if (box.scrollLeft < r) box.scrollTo({ left: r, behavior: 'smooth' });
+  }
+ };
+ const current = () => {
+  const line = nav.offsetHeight + 8;
+  let cur = -1;
+  secs.forEach((sec, i) => { if (sec && sec.getBoundingClientRect().top <= line) cur = i; });
+  if (cur >= 0 && innerHeight + scrollY >= root.scrollHeight - 2) cur = secs.length - 1;
+  return cur;
+ };
+ const update = () => {
+  ticking = false;
+  nav.classList.toggle('stuck', nav.getBoundingClientRect().top <= 1 && scrollY > 0);
+  if (lock === null) mark(current());
+ };
+ const unlock = () => { clearTimeout(lockTimer); lock = null; update(); };
+ nav.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a) return;
+  const i = links.indexOf(a);
+  lock = i;
+  mark(i);
+  clearTimeout(lockTimer);
+  lockTimer = setTimeout(unlock, 1500);
+ });
+ const arrived = () => {
+  if (innerHeight + scrollY >= root.scrollHeight - 2) return true;
+  const sec = secs[lock];
+  if (!sec) return scrollY <= 1;
+  return Math.abs(sec.getBoundingClientRect().top - (nav.offsetHeight - 1)) < 3;
+ };
+ addEventListener('scrollend', () => { if (lock !== null && arrived()) unlock(); });
+ addEventListener('wheel', () => { if (lock !== null) unlock(); }, { passive: true });
+ addEventListener('touchstart', () => { if (lock !== null) unlock(); }, { passive: true });
+ addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+ addEventListener('resize', () => { setPad(); update(); });
+ setPad();
+ update();
+})();
+</script>
+</body>
+</html>
