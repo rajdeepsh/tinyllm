@@ -30,7 +30,8 @@ a{color:var(--blue)}
 .band+.band{border-top:1px solid var(--line)}
 .draft{font-size:14px;color:var(--mute);margin-bottom:16px}
 .draft b{color:var(--oink);font-weight:700}
-.lead{font-size:19px;max-width:62ch;margin:14px 0 18px}
+.lead{font-size:19px;max-width:none;margin:14px 0 18px}
+p.wide{max-width:none}
 .fnref{font-size:.6em;vertical-align:super;line-height:0;margin-left:1px;color:var(--blue);text-decoration:none;font-weight:700}
 .fn{font-size:13px;color:var(--mute);margin:12px 0 0;max-width:none}
 .fn span{color:var(--blue);font-weight:700;margin-right:4px}
@@ -253,7 +254,7 @@ footer{color:var(--mute);font-size:14px}
 <section class="band" id="grading">
  <div class="wrap">
   <h2>Grades come from how many injected faults a test suite catches, plus a Q&amp;A session</h2>
-  <p>Each injected fault is a small, realistic bug that goes against the spec, kept hidden so suites test the spec rather than target specific bugs. A strong suite fails when a fault is injected; a weak one passes without noticing.<a class="fnref" href="#fn4" aria-label="Footnote 4">4</a></p>
+  <p class="wide">Each injected fault is a small, realistic bug that goes against the spec, kept hidden so suites test the spec rather than target specific bugs. A strong suite fails when a fault is injected; a weak one passes without noticing.<a class="fnref" href="#fn4" aria-label="Footnote 4">4</a></p>
   <div class="flow">
    <div><b>Clean runs</b><span>The test suite is run several times on a copy of tinyllm without any injected faults. Any test that ever fails is dropped.<a class="fnref" href="#fn5" aria-label="Footnote 5">5</a></span></div>
    <div><b>Fault runs</b><span>For each fault, the remaining tests run once on a copy of tinyllm with only that fault injected.</span></div>
