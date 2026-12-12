@@ -18,7 +18,7 @@ A simplified LLM SDK with a deterministic, in-process fake server.
    mkdir tests
    ```
 
-2. Add a test file whose name ends in `.test.ts`, for example `tests/first.test.ts`:
+2. Add a test file whose name ends in `.test.ts`, for example `tests/example.test.ts`:
    ```ts
    import { beforeEach, expect, test } from "bun:test";
    import { Tinyllm } from "tinyllm";
