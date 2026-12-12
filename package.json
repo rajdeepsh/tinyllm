@@ -1,0 +1,19 @@
+{
+  "name": "tinyllm",
+  "version": "1.0.0",
+  "description": "A simplified LLM SDK with a deterministic in-process server, built for testing",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "typescript": "7.0.2"
+  }
+}

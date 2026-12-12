@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Test output and submissions
+coverage/
+tests.zip
+*.lcov
+junit.xml
+
+# Logs and caches
+*.log
+.cache/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.*
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
