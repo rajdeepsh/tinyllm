@@ -156,7 +156,7 @@ button:focus-visible{outline:2px solid var(--org);outline-offset:2px}
 .spec-h{margin:44px 0 0;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;scroll-margin-top:60px}.spec-h small{font:400 21px "Inter",sans-serif;color:var(--mute)}.spec-h+.stage{margin-top:14px}
 .box h3.wh{display:flex;justify-content:space-between;align-items:center;gap:12px}.box h3 .wt{flex:none;font:700 13px "Inter",sans-serif;color:var(--blue);border:1px solid var(--blue);border-radius:999px;padding:2px 10px;background:var(--bfill)}
 .formula{display:flex;align-items:center;gap:10px;margin:16px 0 6px;font:500 15px "Inter",sans-serif;color:var(--ink)}.formula .fr{display:inline-flex;flex-direction:column;align-items:center;text-align:center}.formula .fr span{padding:1px 6px;font-size:14px}.formula .fr span:first-child{border-bottom:1px solid var(--ink)}.formula-eg{margin:6px 0 0;font-size:14px;color:var(--mute)}
-#spec .spec-h{margin-top:0}nav.scroll a.on{color:var(--blue);background:var(--bfill)}nav.scroll a.totop{flex:none;display:inline-flex;align-items:center;gap:4px;opacity:0;pointer-events:none;transition:opacity .2s,color .15s}nav.scroll.stuck a.totop{opacity:1;pointer-events:auto}nav.scroll a.totop svg{width:18px;height:18px;fill:currentColor}nav.scroll a.totop:hover,nav.scroll a.totop:focus-visible{color:var(--blue);background:var(--bfill)}nav.scroll a{transition:color .15s,background .15s}
+#spec .spec-h{margin-top:0}nav.scroll a.on{color:var(--blue)}.navlinks{position:relative}.navlinks a{position:relative;z-index:1}.navpill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:6px;background:var(--bfill);opacity:0;pointer-events:none;transition:transform .35s cubic-bezier(.3,.7,.2,1),width .35s cubic-bezier(.3,.7,.2,1),opacity .2s}@media (prefers-reduced-motion:reduce){.navpill{transition:none}}nav.scroll a.totop{flex:none;display:inline-flex;align-items:center;gap:4px;opacity:0;pointer-events:none;transition:opacity .2s,color .15s}nav.scroll.stuck a.totop{opacity:1;pointer-events:auto}nav.scroll a.totop svg{width:18px;height:18px;fill:currentColor}nav.scroll a.totop:hover,nav.scroll a.totop:focus-visible{color:var(--blue);background:var(--bfill)}nav.scroll a{transition:color .15s,background .15s}
 .navlinks{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.navlinks{--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}.navlinks::-webkit-scrollbar{display:none}
 .ctrls button{padding:0;display:inline-flex;align-items:center;justify-content:center}.ctrls button svg{width:22px;height:22px;fill:currentColor}
 .s1grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:4px;align-items:stretch}.s1card{border:1px solid var(--line);border-radius:8px;background:var(--bg2);padding:14px 16px;min-width:0;line-height:1.6}.s1wide{grid-column:1/-1}.s1h{display:flex;align-items:center;gap:8px;font:600 15px "Inter",sans-serif;color:var(--ink);margin-bottom:10px}.s1h .ico{width:18px;height:18px;fill:var(--blue);flex:none}.s1tiers{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}@media (max-width:700px){.s1grid{grid-template-columns:minmax(0,1fr)}}
@@ -418,6 +418,9 @@ const paint = (withChunks) => {
  const tok = document.getElementById('tok');
  if (tok && pos.length) tok.style.transform = `translate(${pos.at(cur).x}px,${pos.at(cur).y}px)`;
  if (!withChunks && painted === cur) return;
+ // Replaying the same step (its replay button, or the repaint once fonts load) keeps the card at its
+ // current height, so it doesn't shrink while the content restarts and then grow back.
+ cap.style.minHeight = painted === cur && !reduce ? cap.getBoundingClientRect().height + 'px' : '';
  painted = cur;
  const s = steps.at(cur);
  chunkTimers.forEach(clearTimeout); chunkTimers = [];
@@ -439,6 +442,37 @@ const paint = (withChunks) => {
  }
  addCopy(cap);
 };
+
+// Ease the card to its new height whenever its content changes (a new step, or a stream adding lines),
+// instead of jumping. The height follows two chained critically damped springs (target -> guide ->
+// height), which gives an ease-in-out: it starts and stops gently, and when the target moves mid-way
+// (more content arriving) it keeps its speed instead of restarting. At rest the height is left on auto.
+let capH = null, capV = 0, capM = 0, capMV = 0, capT = 0, capRaf = 0, capLast = 0;
+const CAP_W = 24; // spring stiffness in rad/s: settles in about 0.5 s
+const stepCap = (t) => {
+ const dt = Math.min(0.05, Math.max(0, t - capLast) / 1000), w2 = CAP_W * CAP_W; capLast = t;
+ for (let n = 0; n < 4; n++) {
+  const h = dt / 4;
+  capMV += (w2 * (capT - capM) - 2 * CAP_W * capMV) * h; capM += capMV * h;
+  capV += (w2 * (capM - capH) - 2 * CAP_W * capV) * h; capH += capV * h;
+ }
+ if (Math.abs(capT - capH) < 0.3 && Math.abs(capT - capM) < 0.3 && Math.abs(capV) < 6 && Math.abs(capMV) < 6) { capRaf = 0; capH = capM = capT; capV = capMV = 0; cap.style.height = ''; cap.style.overflow = ''; return; }
+ cap.style.height = capH + 'px';
+ capRaf = requestAnimationFrame(stepCap);
+};
+const fitCap = (records) => {
+ // Ignore our own style changes on the card itself; react to everything else.
+ if (reduce || !records.some(r => r.target !== cap || r.type !== 'attributes')) return;
+ // Measure with clipping off: overflow:hidden stops the last child's margin collapsing, adding ~7px.
+ cap.style.height = ''; cap.style.overflow = '';
+ capT = cap.getBoundingClientRect().height;
+ if (capH === null || (!capRaf && Math.abs(capT - capH) < 0.5)) { capH = capT; return; }
+ cap.style.height = capH + 'px'; cap.style.overflow = 'hidden';
+ if (!capRaf) { capM = capH; capV = capMV = 0; capLast = performance.now(); capRaf = requestAnimationFrame(stepCap); }
+};
+// Track the resting height when the card resizes for other reasons (e.g. the window).
+new ResizeObserver(() => { if (!capRaf) capH = cap.getBoundingClientRect().height; }).observe(cap);
+new MutationObserver(fitCap).observe(cap, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
 
 const pickTier = (e) => {
  const chip = e.target.closest('.kv-chips .chip'); if (!chip) return;
@@ -559,6 +593,11 @@ document.querySelectorAll('.copy-btn').forEach(b => b.addEventListener('click', 
  const nav = document.querySelector('nav.scroll');
  const box = nav.querySelector('.navlinks');
  const links = [...box.querySelectorAll('a[href^="#"]')];
+ // One highlight pill that slides between links, instead of each link fading its own background in and
+ // out (that cross-fade read as the highlight flicking the wrong way).
+ const pill = document.createElement('span');
+ pill.className = 'navpill'; pill.setAttribute('aria-hidden', 'true');
+ box.prepend(pill);
  const secs = links.map(a => document.querySelector(a.getAttribute('href')));
  const root = document.documentElement;
  let lock = null, lockTimer = 0, ticking = false;
@@ -577,8 +616,15 @@ document.querySelectorAll('.copy-btn').forEach(b => b.addEventListener('click', 
    if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
   });
   const a = links[cur];
+  if (a) {
+   const place = () => { pill.style.width = a.offsetWidth + 'px'; pill.style.transform = `translateX(${a.offsetLeft}px)`; };
+   if (pill.style.opacity !== '1') {
+    // Appearing: put it in place first, then fade it in, rather than sliding in from the left edge.
+    pill.style.transition = 'none'; place(); pill.offsetWidth; pill.style.transition = ''; pill.style.opacity = '1';
+   } else place();
+  } else pill.style.opacity = '0';
   if (a && box.scrollWidth > box.clientWidth) {
-   const l = a.offsetLeft - box.offsetLeft - 8, r = l + 16 + a.offsetWidth - box.clientWidth;
+   const l = a.offsetLeft - 8, r = l + 16 + a.offsetWidth - box.clientWidth;
    if (box.scrollLeft > l) box.scrollTo({ left: l, behavior: 'smooth' });
    else if (box.scrollLeft < r) box.scrollTo({ left: r, behavior: 'smooth' });
   }
