@@ -13,7 +13,7 @@ const [major, minor] = Bun.version.split(".");
 if (major !== reqMajor || minor !== reqMinor) {
   console.error(
     `\ntinyllm needs Bun ${required}, but this is Bun ${Bun.version}.\n` +
-      `Install it with the command in README.md, then run bun test again.\n`,
+      `Install Bun ${required} as described in README.md, then run bun test again.\n`,
   );
   process.exit(1);
 } else if (Bun.version !== required) {
