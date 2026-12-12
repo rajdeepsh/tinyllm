@@ -1,32 +1,12 @@
 # tinyllm
 
-A simplified LLM SDK with a deterministic, in-process fake server, built for the CS4218 Milestone 1 unit testing project.
+A simplified LLM SDK with a deterministic, in-process fake server.
 
 ## Install
 
-1. **Install Bun 1.4.5.** Bun is the runtime, package manager and test runner (homepage: [bun.com](https://bun.com)). Tests are graded with this exact version, so install it rather than the latest:
+1. **Install Bun 1.4.5**, following [Bun's installation guide](https://bun.com/docs/installation), and make sure `bun` is on your PATH. Tests are graded with this exact version, so check that `bun --version` prints `1.4.5`.
 
-   macOS / Linux:
-   ```bash
-   curl -fsSL https://bun.com/install | bash -s "bun-v1.4.5"
-   ```
-   Windows (PowerShell):
-   ```powershell
-   iex "& {$(irm https://bun.com/install.ps1)} -Version 1.4.5"
-   ```
-   Then open a new terminal and check that `bun --version` prints `1.4.5`. If it says `command not found` (macOS / Linux), add these two lines to `~/.zshrc` (or `~/.bashrc`), then open a new terminal:
-   ```bash
-   export BUN_INSTALL="$HOME/.bun"
-   export PATH="$BUN_INSTALL/bin:$PATH"
-   ```
-
-2. **Get tinyllm** and go into its folder:
-   ```bash
-   git clone https://github.com/rajdeepsh/tinyllm.git
-   cd tinyllm
-   ```
-
-3. **Install the dependencies** at the exact versions in `bun.lock`:
+2. **Install the dependencies** at the exact versions in `bun.lock`:
    ```bash
    bun install --frozen-lockfile
    ```
@@ -60,5 +40,3 @@ A simplified LLM SDK with a deterministic, in-process fake server, built for the
    ```bash
    bun test
    ```
-
-The specification, submission steps and grading are on the [Milestone 1 page](https://rajdeepsh.github.io/tinyllm/).
