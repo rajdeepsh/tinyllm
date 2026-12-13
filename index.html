@@ -178,6 +178,31 @@ button:focus-visible{outline:2px solid var(--org);outline-offset:2px}
 /* Headings fill the full width before wrapping */
 h2{text-wrap:pretty}
 }
+/* Phone only (up to 600px) */
+.navmenu{display:none}
+@media (max-width:600px){
+/* Nav: a menu button showing the current section; the links drop down under the bar when it is open */
+.navmenu{display:inline-flex;align-items:center;gap:10px;flex:1;min-width:0;height:40px;margin:0;padding:0 12px;border:0;border-radius:6px;background:none;color:var(--blue);font:600 15px "Inter",sans-serif;text-align:left;cursor:pointer}
+.navmenu svg{flex:none;width:22px;height:22px;fill:var(--ink)}
+.navmenu::after{content:attr(data-cur);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navmenu .nm-x,nav.menu-open .navmenu .nm-bars{display:none}
+nav.menu-open .navmenu .nm-x{display:block}
+.navmenu:focus-visible{background:var(--bfill);outline:none}
+.navlinks,.navpill{display:none}
+nav.menu-open .navlinks{display:flex;flex-direction:column;gap:2px;position:absolute;top:100%;left:0;right:0;padding:8px 4px 12px;background:var(--bg);border-bottom:1px solid var(--line);overflow:visible;-webkit-mask-image:none;mask-image:none}
+nav.menu-open .navlinks a.on{background:var(--bfill)}
+/* Step 3 token count: each rule stacks its name, count and note */
+.kv-tokrules{grid-template-columns:minmax(0,1fr)}.kv-tokrules .kv-d{grid-column:auto}.kv-tokrules .kv-k:not(:first-child){margin-top:10px}
+/* Step 4 cost: each line stacks its name, sum and amount */
+.s1calc .ctx{grid-template-columns:minmax(0,1fr);gap:2px 0}.s1calc .ctx .r{text-align:left}.s1calc .ctx .k:empty{display:none}.s1calc .ctx .k:nth-child(3n+1):not(:first-child){margin-top:10px}
+/* Steps 1 and 3: the replay buttons get a word beside the icon, for a bigger target */
+.kv-replay.ico-only[aria-label="Replay the check digit animation"],.kv-replay.ico-only.tok-replay,.kv-replay.ico-only.ctx-replay{width:auto;min-width:0;height:34px;min-height:34px;padding:0 12px 0 10px;gap:6px}
+.kv-replay.ico-only[aria-label="Replay the check digit animation"]::after,.kv-replay.ico-only.tok-replay::after,.kv-replay.ico-only.ctx-replay::after{content:"Replay";font:600 13px "Inter",sans-serif}
+/* Features and Approach headings fill each line before wrapping */
+#features h2,#approach h2{text-wrap:wrap}
+/* Submission and Grading: stacked cards joined by a line down */
+.flow div:not(:last-child)::after{display:block;left:calc(50% - 1px);right:auto;top:100%;width:2px;height:14px}
+}
 </style>
 </head>
 <body>
@@ -334,8 +359,10 @@ const draw = () => {
  const m = 44;
  pos = steps.map((s, i) => narrow ? {x: 36, y: 34 + i * 56} : {x: m + i * (W - 2 * m) / (steps.length - 1), y: 56});
  const a = pos.at(4), b = pos.at(6), c = pos.at(5), d = pos.at(7);
- const pv = narrow ? {x: W - 16 - 140, y: (a.y + d.y) / 2 - 17, w: 140} : {x: (a.x + d.x) / 2 - 95, y: 148, w: 190};
- const pvMid = {x: pv.x + pv.w / 2, y: pv.y + 17};
+ // On phones the fake server box runs the full height of steps 5 to 8, so every dashed line ends on it.
+ const tall = narrow && matchMedia('(max-width: 600px)').matches;
+ const pv = tall ? {x: W - 16 - 140, y: a.y - 20, w: 140, h: d.y - a.y + 40} : narrow ? {x: W - 16 - 140, y: (a.y + d.y) / 2 - 17, w: 140, h: 34} : {x: (a.x + d.x) / 2 - 95, y: 148, w: 190, h: 34};
+ const pvMid = {x: pv.x + pv.w / 2, y: pv.y + pv.h / 2};
  const route = 'M' + pos.map(p => `${p.x} ${p.y}`).join(' L');
  const lab = (s, p) => narrow
   ? `<text x="${p.x + 26}" y="${p.y + 5}">${s.l.join(' ')}</text>`
@@ -343,14 +370,26 @@ const draw = () => {
  const pl = (p) => narrow ? `M${p.x + 16} ${p.y} H${pv.x}` : `M${p.x} ${p.y + 16} V${pv.y}`;
  svg.innerHTML = `<path class="wire" d="${route}"/>
   <path class="pline" id="pl1" d="${pl(a)}"/><path class="pline" id="pl3" d="${pl(c)}"/><path class="pline" id="pl4" d="${pl(b)}"/><path class="pline" id="pl5" d="${pl(d)}"/>
-  <g><rect class="pv-box" id="pvR" x="${pv.x}" y="${pv.y}" width="${pv.w}" height="34" rx="6"/>
-  <text x="${pvMid.x}" y="${pv.y + 22}" text-anchor="middle" class="pv-t" id="pvT">${narrow ? 'Fake server' : 'In-process server (a fake)'}</text></g>
+  <g><rect class="pv-box" id="pvR" x="${pv.x}" y="${pv.y}" width="${pv.w}" height="${pv.h}" rx="6"/>
+  <text x="${pvMid.x}" y="${pvMid.y + 5}" text-anchor="middle" class="pv-t" id="pvT">${narrow ? 'Fake server' : 'In-process server (a fake)'}</text></g>
   ${steps.map((s, i) => { const q = pos.at(i), hit = narrow ? `x="${q.x - 22}" y="${q.y - 24}" width="150" height="48"` : `x="${q.x - 38}" y="${q.y - 22}" width="76" height="80"`; return `<g class="st" id="st${i}" data-i="${i}" role="button" tabindex="0" aria-label="Go to step ${i + 1}: ${s.t}"><rect ${hit} fill="transparent"/><circle cx="${q.x}" cy="${q.y}" r="13"/>${lab(s, q)}</g>`; }).join('')}
   <g id="tok"><circle r="7" class="tok1"/><circle r="12" class="tok2"/></g>`;
  const pt = document.getElementById('pvT'), pr = document.getElementById('pvR');
  const bw = Math.min(W - 32, Math.max(Math.ceil(pt.getComputedTextLength()) + 32, narrow ? 0 : d.x - a.x + 40));
- const bx = narrow ? W - 16 - bw : Math.max(16, Math.min(W - 16 - bw, pvMid.x - bw / 2));
- pr.setAttribute('x', bx); pr.setAttribute('width', bw); pt.setAttribute('x', bx + bw / 2);
+ let bx = narrow ? W - 16 - bw : Math.max(16, Math.min(W - 16 - bw, pvMid.x - bw / 2));
+ if (tall) {
+  // Keep clear of the step 5 to 8 labels on the narrowest phones: start the box after the longest one.
+  const right = Math.max(...[4, 5, 6, 7].map(i => { const t = document.querySelector(`#st${i} text`).getBBox(); return t.x + t.width; }));
+  bx = Math.max(bx, right + 18);
+  // Too narrow for the name on one line: put its two words on two lines.
+  if (W - 16 - bx < Math.ceil(pt.getComputedTextLength()) + 16) {
+   const [w1, w2] = pt.textContent.split(' ');
+   pt.innerHTML = `<tspan dy="-0.6em">${w1} </tspan><tspan dy="1.2em">${w2}</tspan>`;
+  }
+ }
+ const bwf = tall ? W - 16 - bx : bw;
+ pr.setAttribute('x', bx); pr.setAttribute('width', bwf); pt.setAttribute('x', bx + bwf / 2);
+ pt.querySelectorAll('tspan').forEach(s => s.setAttribute('x', bx + bwf / 2));
  [['pl1', 4], ['pl3', 5], ['pl4', 6], ['pl5', 7]].forEach(([id, i]) => {
   const bb = document.querySelector(`#st${i} text`).getBBox(), q = pos.at(i), line = document.getElementById(id);
   line.setAttribute('d', narrow ? `M${bb.x + bb.width + 10} ${q.y} H${bx}` : `M${q.x} ${bb.y + bb.height + 8} V${pv.y}`);
@@ -546,8 +585,10 @@ const tick = () => {
  timer = setTimeout(() => { go(cur + 1, true); tick(); }, wait);
 };
 const setPlay = () => { playing = false; clearTimeout(timer); };
-document.getElementById('next').addEventListener('click', () => { setPlay(false); go(cur + 1, true); });
-document.getElementById('prev').addEventListener('click', () => { setPlay(false); go(cur - 1, true); });
+// On phones the arrows sit below a long caption, so after a step change scroll back up to the top of the section.
+const specTop = () => { if (matchMedia('(max-width: 600px)').matches) document.getElementById('spec').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'}); };
+document.getElementById('next').addEventListener('click', () => { setPlay(false); go(cur + 1, true); specTop(); });
+document.getElementById('prev').addEventListener('click', () => { setPlay(false); go(cur - 1, true); specTop(); });
 const pick = (e) => { const g = e.target.closest('.st'); if (!g) return; e.preventDefault(); setPlay(false); go(Number(g.dataset.i), true); };
 svg.addEventListener('click', pick);
 svg.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') pick(e); });
@@ -616,6 +657,18 @@ document.querySelectorAll('.copy-btn').forEach(b => b.addEventListener('click', 
  box.prepend(pill);
  const secs = links.map(a => document.querySelector(a.getAttribute('href')));
  const root = document.documentElement;
+ // Phones: a menu button (hidden by CSS on larger screens) names the current section and opens the links.
+ const phone = matchMedia('(max-width: 600px)');
+ const menu = document.createElement('button');
+ menu.type = 'button'; menu.className = 'navmenu';
+ menu.setAttribute('aria-label', 'Sections menu'); menu.setAttribute('aria-expanded', 'false');
+ menu.innerHTML = '<svg class="nm-bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg><svg class="nm-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
+ nav.prepend(menu);
+ const setOpen = (open) => { nav.classList.toggle('menu-open', open); menu.setAttribute('aria-expanded', String(open)); };
+ menu.addEventListener('click', () => setOpen(!nav.classList.contains('menu-open')));
+ document.addEventListener('click', (e) => { if (!nav.contains(e.target)) setOpen(false); });
+ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('menu-open')) { setOpen(false); menu.focus(); } });
+ phone.addEventListener('change', () => setOpen(false));
  let lock = null, lockTimer = 0, ticking = false;
  const fades = () => {
   const max = box.scrollWidth - box.clientWidth;
@@ -632,6 +685,7 @@ document.querySelectorAll('.copy-btn').forEach(b => b.addEventListener('click', 
    if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
   });
   const a = links[cur];
+  menu.dataset.cur = a ? a.textContent : '';
   if (a) {
    const place = () => { pill.style.width = a.offsetWidth + 'px'; pill.style.transform = `translateX(${a.offsetLeft}px)`; };
    if (pill.style.opacity !== '1') {
@@ -664,6 +718,7 @@ document.querySelectorAll('.copy-btn').forEach(b => b.addEventListener('click', 
  nav.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]');
   if (!a) return;
+  setOpen(false);
   const i = links.indexOf(a);
   lock = i;
   mark(i);
