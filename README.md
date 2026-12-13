@@ -4,12 +4,9 @@ A simplified LLM SDK with a deterministic, in-process fake server.
 
 ## Install
 
-1. **Install Bun 1.4.5**, following [Bun's installation guide](https://bun.com/docs/installation), and make sure `bun` is on your PATH. Tests are graded with this exact version, so check that `bun --version` prints `1.4.5`.
+Install Bun 1.4.5, following [Bun's installation guide](https://bun.com/docs/installation), and make sure `bun` is on your PATH. Tests are graded with this exact version, so check that `bun --version` prints `1.4.5`.
 
-2. **Install the dependencies** at the exact versions in `bun.lock`:
-   ```bash
-   bun install --frozen-lockfile
-   ```
+tinyllm has no dependencies, so there is nothing else to install.
 
 ## Quick start
 
@@ -40,3 +37,27 @@ A simplified LLM SDK with a deterministic, in-process fake server.
    ```bash
    bun test
    ```
+
+## Optional: editor support
+
+`bun test` doesn't need this. If your editor shows errors such as `Cannot find module 'bun:test'`, add Bun's type definitions:
+
+```bash
+bun add -d @types/bun@1.4.5
+```
+
+and a `tsconfig.json` at the project root:
+
+```json
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "Preserve",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "types": ["bun"]
+  }
+}
+```
+
+Tests must still pass without these, on the unmodified tinyllm.
