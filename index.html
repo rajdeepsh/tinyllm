@@ -166,6 +166,18 @@ button:focus-visible{outline:2px solid var(--org);outline-offset:2px}
 .kv-replay.ico-only{width:30px;min-width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}.kv-replay.ico-only svg{width:17px;height:17px;fill:currentColor}
 .s1strip{margin-top:18px}.s1calc{margin-top:14px}
 .s1h small{font-weight:400;color:var(--mute);margin-left:2px}.s1h .kv-replay{margin-left:4px}
+/* Tablet only (601-820px) */
+@media (min-width:601px) and (max-width:820px){
+/* Step 3: scale the context row with its own width so the total stays on the same line */
+.ctxrow{container-type:inline-size;column-gap:4px}.ctxrow i.w{font-size:min(13px,calc(2.2147cqi - 2.3918px));padding:0 .615em}.ctxrow i.ctx-n{min-width:4em}.ctxrow small{font-size:min(12px,calc(2.0443cqi - 2.2078px))}
+/* Features: a last card alone on its row spans both columns */
+.areas>:last-child:nth-child(odd){grid-column:1/-1}
+/* Submission and Grading: the third card spans both columns, joined to the second by a line down */
+.flow>div:nth-child(3):last-child{grid-column:1/-1}
+.flow>div:nth-child(2)::after{display:block;left:calc(50% - 1px);right:auto;top:100%;width:2px;height:14px}
+/* Headings fill the full width before wrapping */
+h2{text-wrap:pretty}
+}
 </style>
 </head>
 <body>
