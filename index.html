@@ -188,6 +188,8 @@ button:focus-visible{outline:2px solid var(--org);outline-offset:2px}
 .thbtn{display:inline-flex;align-items:center;gap:6px;flex:none;height:40px;min-height:0;min-width:0;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--mute);font:600 15px "Inter",sans-serif;cursor:pointer;transition:color .15s,background .15s}
 .thbtn:hover,.thbtn:focus-visible{color:var(--blue);background:var(--bfill);outline:none}
 .thbtn svg{width:18px;height:18px;fill:currentColor;flex:none}
+/* While the theme switches, colour fades are off, so nothing lags behind in the old theme's colours */
+html.theme-switch *,html.theme-switch *::before,html.theme-switch *::after{transition:none!important}
 /* Below 768px, just the icon, to leave room for the section links (and on phones, the section name) */
 @media (max-width:767px){.thbtn{padding:0 11px}.thbtn .thn{display:none}}
 /* Tablet only (601-820px) */
@@ -774,7 +776,10 @@ document.querySelectorAll('.copy-btn').forEach(b => b.addEventListener('click', 
  btn.type = 'button'; btn.className = 'thbtn';
  nav.insertBefore(btn, nav.querySelector('.totop'));
  const apply = (dark, save) => {
+  root.classList.add('theme-switch');
   root.setAttribute('data-theme', dark ? 'nus-dark' : 'nus');
+  getComputedStyle(root).color; // apply the new colours now, with fades off
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switch')));
   if (save) { try { localStorage.setItem('tinyllm-theme', dark ? 'nus-dark' : 'nus'); } catch {} }
   btn.innerHTML = (dark ? MOON : SUN) + '<span class="thn">' + (dark ? 'NUS Dark' : 'NUS Light') + '</span>';
   btn.setAttribute('aria-label', dark ? 'NUS Dark theme, switch to NUS Light' : 'NUS Light theme, switch to NUS Dark');
